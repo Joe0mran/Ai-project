@@ -13,8 +13,11 @@ MESSAGES = {}
 class Game:
     state: State
 
-    def __init__(self):
-        raise NotImplementedError("G2: Day 2")
+    def __init__(self, state = None):
+        # raise NotImplementedError("G2: Day 2")
+        if state is None:
+            state = State()
+        self.state = state
 
     def on_human_move(self, move) -> tuple:
         """Validate and apply the human move only. Returns (True, "") or (False, message). Never starts the AI."""
@@ -25,7 +28,8 @@ class Game:
         raise NotImplementedError("G2: Day 5")
 
     def is_over(self) -> bool:
-        raise NotImplementedError("G2: Day 2")
+        # raise NotImplementedError("G2: Day 2")
+        return self.state.winner() is not None
 
     def check_move(self, move) -> tuple:
         """Read-only: would this move be accepted? Returns (bool, str). Never changes the state."""
