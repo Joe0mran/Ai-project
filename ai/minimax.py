@@ -1,17 +1,32 @@
 """Minimax and alpha-beta search (owner: L3)."""
-from dataclasses import dataclass
-
 from game.board import State, apply
 from ai.candidates import candidate_moves
 from ai.heuristic import evaluate
+import time
 
 
-@dataclass
 class SearchStats:
-    nodes: int = 0
-    depth: int = 0
-    seconds: float = 0.0
+    def __init__(self, nodes = 0, depth = 0, seconds = 0.0):
+        self.nodes = nodes
+        self.depth = depth
+        self.seconds = seconds
 
+def minimax(state, depth, maximizing, successors, evaluate, stats):
+    stats.nodes += 1
+    children = successors(state)
+    if depth == 0 or not children:
+        return evaluate(state)
+    values = [minimax(c, depth - 1, not maximizing, successors, evaluate, stats)
+              for c in children]
+    return max(values) if maximizing else min(values)
+
+
+def run_minimax(state, depth, successors, evaluate):
+    stats = SearchStats(depth=depth)
+    start = time.perf_counter()
+    value = minimax(state, depth, True, successors, evaluate, stats) #assumes that AI always plays first
+    stats.seconds = time.perf_counter() - start #calculate the excution time
+    return value, stats
 
 def best_move(state: State, depth: int = 2, weights: dict = None, prune: bool = True, time_limit: float = None) -> tuple:
     """Return (move, SearchStats). No global counters."""
