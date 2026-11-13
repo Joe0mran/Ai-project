@@ -1,16 +1,15 @@
 """Minimax and alpha-beta search (owner: L3)."""
-from dataclasses import dataclass
 from game.board import State, apply
 from ai.candidates import candidate_moves
 from ai.heuristic import evaluate
 import time
 
 
-@dataclass
 class SearchStats:
-    nodes: int = 0
-    depth: int = 0
-    seconds: float = 0.0
+    def __init__(self, nodes = 0, depth = 0, seconds = 0.0):
+        self.nodes = nodes
+        self.depth = depth
+        self.seconds = seconds
 
 def minimax(state, depth, maximizing, successors, evaluate, stats):
     stats.nodes += 1
