@@ -9,5 +9,5 @@ def walls_near(cell: tuple, radius: int = 2) -> list:
 
 
 def candidate_moves(state: State) -> list:
-    """Pawn moves plus a pruned set of walls, as Move tuples."""
-    raise NotImplementedError("L4: Day 3 (stub), Day 6 (real)")
+    """Return pawn moves as Move tuples; wall candidates are not included yet."""
+    return [("move", cell) for cell in pawn_moves(state)]
