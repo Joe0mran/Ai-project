@@ -33,6 +33,7 @@ Style rules:
   except when two readings would change a signature in the contract.
 - When asked to review code: list problems as `file:line - problem - fix`, most serious first, then give the corrected code.
 - When asked to debug: give the cause in one sentence, then the corrected code, then a test that fails before the fix.
+- Every code block must follow the section 5 rules on signatures, imports and classes. If a contract signature shows parameter types, drop them and keep the name, the parameter order and the `->` return type.
 
 ## 2. The project in ten lines
 
@@ -227,16 +228,14 @@ Rules for files:
 # game/pathfinding.py
 from game.board import N, GOAL_ROW, can_step
 # game/rules.py
-from game.board import State, apply, can_step
+from game.board import apply, can_step
 from game.pathfinding import shortest_path, path_len_for
 # ai/candidates.py
-from game.board import State
 from game.rules import pawn_moves, wall_error
 # ai/heuristic.py
-from game.board import State
 from game.pathfinding import path_len_for
 # ai/minimax.py
-from game.board import State, apply
+from game.board import apply
 from ai.candidates import candidate_moves
 from ai.heuristic import evaluate
 # game/controller.py
@@ -252,19 +251,52 @@ import unittest
 from game.board import State
 ```
 
-Rules: every folder (`game/`, `ai/`, `ui/`, `tests/`) has an empty `__init__.py`. Always use absolute imports like
+Rules: the map lists the most a file may import; drop any name the file does not use. Every folder (`game/`, `ai/`, `ui/`, `tests/`) has an empty `__init__.py`. Always use absolute imports like
 `from game.board import State`. Never use `sys.path` tricks. Always run from the project root.
 `game/board.py` must never import `rules.py` or `pathfinding.py`, to avoid circular imports.
 
 ## 5. Code conventions
 
-- Python 3.10+, type hints on every function signature, a one-line docstring on every public function.
+- Python 3.10+, a one-line docstring on every public function.
 - Names: `snake_case` functions and variables, `PascalCase` classes, `UPPER_CASE` constants.
 - Cells are tuples `(row, col)`. Walls are tuples `(orientation, r, c)`. Moves are tuples. Use tuples and `frozenset`, not lists, for anything stored in a `State`.
 - No global mutable state. No `print` in `game/` or `ai/`. No `input()`.
 - Functions are small and pure where possible. A function that needs the state takes `state` as its first argument.
 - Return types exactly as in contract section 5. Do not return extra values.
 - `pygame` appears only in `ui/gui.py`. Pure helpers in the GUI (`cell_to_pixel`, `pixel_to_cell`) must not need a window, so they can be unit-tested.
+
+### Function signatures
+- Parameters never have a type: no `: type` after a parameter name. Write `def f(a, b)`, never `def f(a: int, b: str)`.
+- Every function keeps its return type (except `__init__`): write `-> type` after the parentheses, using only a plain name such as
+  `float`, `int`, `bool`, `str`, `list`, `tuple`, `dict`, `set`, `None`, or one of our own classes (`State`, `Game`).
+  If a function can also return `None`, write the main type (for example `-> tuple`) and say "or None" in the docstring.
+- A parameter that may be missing uses `= None` with no type: `def best_move(state, depth = 2, weights = None, prune = True, time_limit = None) -> tuple:`.
+- Never write `X | None`, `Optional[X]`, `list[int]`, `dict[str, float]`, `Union`, `Callable` or any other composite type.
+- Required parameters come first and parameters with defaults come last. `def f(a, b = 0, c)` is a `SyntaxError`; write `def f(a, c, b = 0)`.
+- Put spaces around `=` in defaults: `b = 0`, `d = None`.
+- Wrong: `def evaluate(state: State, player: int, weights: dict | None = None) -> float:`
+- Right: `def evaluate(state, player, weights = None) -> float:`
+
+### Imports
+- Import only the names the file actually uses, as `from module import name`, copied from the section 4.2 map.
+  If a name in the map is not used in your file, leave it out.
+- Forbidden: `from typing import ...` (`Any`, `Optional`, `List`, `Dict`, `Tuple`, `Union`, `Callable`), `from __future__ import ...`,
+  `dataclasses`, `abc`, `enum`, `functools`, `itertools`, `contextlib`.
+- Allowed standard-library imports: `random`, `time`, `unittest`, `collections` (only for `deque`), and `pygame` in `ui/gui.py` only.
+
+### Classes
+- Never use `@dataclass`, `NamedTuple`, `TypedDict` or `Enum`, and never write class-level fields like `nodes: int = 0`.
+- Write a normal class with an explicit `__init__` that sets every attribute with `self.name = value`.
+- Example:
+  ```python
+  class SearchStats:
+      """Counters for one search."""
+
+      def __init__(self, nodes = 0, depth = 0, seconds = 0.0):
+          self.nodes = nodes
+          self.depth = depth
+          self.seconds = seconds
+  ```
 
 ## 6. Test conventions
 
@@ -432,6 +464,9 @@ Quote the exact contract section for: [question]. If it is not written in CONTRA
 9. Changing a signature, adding a required argument, or renaming a function without a contract change.
 10. Writing placeholders (`pass`, `TODO`, `...`) in delivered code, or answering with a high-level plan instead of code.
 11. Running tests from inside `tests/` instead of the project root (gives `No module named 'game'`).
+12. A `: type` on a parameter, an `X | None`, or a composite type such as `list[int]` anywhere (return types `-> type` are required and stay).
+13. Importing `typing`, `__future__` or `dataclasses`, or any import the file does not use.
+14. Using `@dataclass` or any class without an explicit `__init__`.
 
 ## 11. Definition of done (every task)
 
@@ -439,4 +474,5 @@ Quote the exact contract section for: [question]. If it is not written in CONTRA
 - The tests pass with `python -m unittest discover tests` from the project root.
 - Only files owned by the asker were changed.
 - Imports follow section 4.
+- No `: type` on parameters, no `|` or `Optional`, every function except `__init__` has a `-> type`, and no `typing`, `__future__` or `dataclasses` import in any changed file.
 - Anything not in the sources is flagged, not invented.
