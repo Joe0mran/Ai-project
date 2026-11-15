@@ -13,7 +13,8 @@ class SearchStats:
         self.depth = depth
         self.seconds = seconds
 
-def minimax(state, depth, maximizing, successors, evaluate, stats, prune = True, alpha = float("-inf"), beta = float("inf")):
+def minimax(state, depth, maximizing, successors, evaluate, stats, prune = True, alpha = float("-inf"), beta = float("inf")) -> float:
+    """Minimax value of state, with alpha-beta pruning when prune is True."""
     stats.nodes += 1
     children = successors(state)
     if depth == 0 or not children:
@@ -39,7 +40,8 @@ def minimax(state, depth, maximizing, successors, evaluate, stats, prune = True,
     return best
 
 
-def run_minimax(state, depth, successors, evaluate, prune = True):
+def run_minimax(state, depth, successors, evaluate, prune = True) -> tuple:
+    """Run minimax from a maximizing root. Returns (value, SearchStats)."""
     stats = SearchStats(depth=depth)
     start = time.perf_counter()
     value = minimax(state, depth, True, successors, evaluate, stats, prune) #assumes that AI always plays first
