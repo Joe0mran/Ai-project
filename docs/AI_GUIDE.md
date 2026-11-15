@@ -5,7 +5,7 @@ teammate gets the same names, the same signatures and the same style of answer.
 
 ## 0. Priority and scope
 
-1. `CONTRACT.md` always wins. If this guide and the contract disagree, follow the contract and say so in one line.
+1. **This guide is the ground truth.** If this guide and `CONTRACT.md` or the to-do list disagree, follow this guide and say so in one line. Everything the team needs from the contract is merged into sections 3.10 to 3.16, 12 and 13 below.
 2. Use only these two files as the source of truth. If something is not written in them, do **not** invent it:
    write `NOT IN THE SOURCES:` followed by the smallest safe assumption, and flag it for the owner (section 7 lists owners).
 3. Never use function, class, file or constant names that are not in the contract or in this guide. Never rename one.
@@ -162,6 +162,113 @@ DEFAULT_DEPTH = 2         # L3 sets the final value on Day 9
 - `highlights()` returns `pawn_moves(self.state)`: the cells the player to move can reach.
 - `reset()` sets `game.state = State()`.
 - The error-code to message table is a `dict` constant at the top of `controller.py`, with the exact texts of contract section 7.
+
+### 3.10 Coordinates, players and walls (contract sections 1 and 2)
+
+- A cell is `(row, col)`, both `0..8`. **Row 0 is the top.**
+- Player `0` is **A**, starts at `(8, 4)` (bottom), goal = any cell in **row 0**. Player `1` is **B**, starts at `(0, 4)` (top), goal = any cell in **row 8**.
+- Player 0 moves first. `state.turn` is whose move it is (`0` or `1`). Each player starts with **10 walls**.
+- In the GUI game the **human is A (0)** and the **AI is B (1)**.
+- A wall is `(orientation, r, c)` with orientation `'H'` or `'V'` and `r, c` in `0..7`.
+
+| Wall | Meaning | Blocks |
+|---|---|---|
+| `('H', r, c)` | horizontal, **under row r** | steps between rows `r` and `r+1` in columns `c` and `c+1` |
+| `('V', r, c)` | vertical, **right of column c** | steps between columns `c` and `c+1` in rows `r` and `r+1` |
+
+A wall is illegal if it is outside `0..7` (`OUT_OF_RANGE`), is already placed or overlaps a wall of the same orientation, for example
+`('H', 0, 0)` and `('H', 0, 1)` (`OVERLAPS`), crosses another wall at its centre, i.e. `('H', r, c)` with `('V', r, c)` (`CROSSES`),
+is placed by a player with no walls left (`NO_WALLS_LEFT`), or would leave either player with no path to the goal row
+(`TRAPS_PLAYER_A` / `TRAPS_PLAYER_B`). The check order is in section 3.4.
+
+### 3.11 Pawn movement rules we implement (contract section 3)
+
+1. One step up, down, left or right, if no wall is in the way and the square is on the board.
+2. A pawn may not move onto a square occupied by the other pawn.
+3. **Jump:** if the opponent is adjacent (no wall between), jump straight over to the square behind them, if no wall lies between the opponent and that square.
+4. **Diagonal jump:** if the straight jump is blocked by a wall behind the opponent, move to either square beside the opponent (if no wall lies in between).
+5. **Open item:** when the opponent stands on the board edge, treat the edge like a wall behind them (so diagonal jumps are allowed). This is not confirmed
+   with the TA yet. L1 asks on Day 1 and writes the answer into the contract by Day 7. Until then write `NOT IN THE SOURCES` and use this reading.
+
+### 3.12 State and moves (contract section 4)
+
+- `State` has four read-only fields: `pos` (a dict `{0: (r, c), 1: (r, c)}`), `walls` (a `frozenset` of `('H' or 'V', r, c)` tuples),
+  `walls_left` (a dict `{0: n, 1: n}`) and `turn` (`0` or `1`).
+- States are never mutated after creation. `apply()` returns a new `State`. The search depends on this.
+- A move is `('move', (r, c))` (move the pawn of the player to move to cell `(r, c)`, jumps included) or `('wall', ('H' or 'V', r, c))` (place a wall).
+
+### 3.13 Public functions: module, owner, what they return (contract section 5)
+
+| Function | Module | Owner | Returns |
+|---|---|---|---|
+| `State()` | `game/board.py` | L1 | a new game at the start position |
+| `apply(state, move)` | `game/board.py` | L1 | a **new** `State`; assumes the move is legal |
+| `State.winner()` | `game/board.py` | L1 | `0`, `1`, or `None` |
+| `can_step(state, cell, direction)` | `game/board.py` | L1 | `True` if no wall or board edge blocks one step from `cell`; pawns are ignored; used by `pawn_moves` and by BFS (L2) |
+| `pawn_moves(state)` | `game/rules.py` | L1 | a list of cells `(r, c)`: every cell the player to move can reach this turn, **including jumps** |
+| `legal_moves(state)` | `game/rules.py` | L1 + L2 | a list of moves: **all** legal pawn moves and walls (131 at the start) |
+| `wall_error(state, wall)` | `game/rules.py` | L2 | `None` if legal, otherwise one error code from section 3.14 |
+| `shortest_path(state, player)` | `game/pathfinding.py` | L2 | a list of cells from the pawn's cell (included) to the nearest goal cell, or `None` if there is no path |
+| `path_len_for(state, player)` | `game/pathfinding.py` | L2 | the number of steps (`len(path) - 1`), or `None` |
+| `candidate_moves(state)` | `ai/candidates.py` | L4 | a list of moves: pawn moves plus a **pruned** set of walls for the search |
+| `evaluate(state, player, weights = None)` | `ai/heuristic.py` | L4 | a `float`, higher is better for `player`; `+1000` / `-1000` for a win / loss |
+| `best_move(state, depth = 2, weights = None, prune = True, time_limit = None)` | `ai/minimax.py` | L3 | `(move, SearchStats)` |
+| `Game` (section 3.15) | `game/controller.py` | G2 | the only thing the GUI talks to |
+
+- Path semantics (L2 and L4): **pawns and jumps are ignored** when computing path lengths. Only walls and the board edge count.
+- `SearchStats` has three fields: `nodes` (an int), `depth` (an int) and `seconds` (a float). No global counters.
+- `weights` is a plain dict, default `{"path_diff": 10, "walls_diff": 1}`. L4 may add keys. Unknown keys must be ignored, so experiments (L3, L4) can pass any dict.
+
+### 3.14 Illegal-wall error codes and the exact GUI text (contract section 7)
+
+| Code | GUI message |
+|---|---|
+| `OUT_OF_RANGE` | "Walls must be placed inside the board." |
+| `OVERLAPS` | "That wall overlaps another wall." |
+| `CROSSES` | "That wall crosses another wall." |
+| `NO_WALLS_LEFT` | "You have no walls left." |
+| `TRAPS_PLAYER_A` | "That wall would completely block player A." |
+| `TRAPS_PLAYER_B` | "That wall would completely block player B." |
+
+A pawn move that is not in `pawn_moves(state)` is rejected with "That move isn't allowed."
+
+### 3.15 GUI and controller interface, and the turn order (contract section 8)
+
+`Game` has these methods (the full behaviour is in section 3.9):
+
+- `Game.state`: the current `State`.
+- `on_human_move(move)`: validates and applies the HUMAN move only. Never starts the AI. Returns `(accepted, message)`; the message is the error text if rejected.
+- `ai_move()`: searches and applies the AI move. Takes at least `AI_MIN_DELAY` seconds. Returns `(move, SearchStats)`.
+- `is_over()`: `True` when `State.winner()` is not `None`.
+- `check_move(move)`: read-only, would this move be accepted? Never changes the state. Used for the hover preview (green or red).
+- `highlights()`: the cells the human can move to now (from `pawn_moves`), for `render()`.
+- `reset()`: start a new game (restart key).
+
+The GUI (G1, in `ui/gui.py`) implements `render(state, highlights, message)` and `run(game)`. The GUI loop `run(game)` calls `render`; the controller never does.
+`highlights` is the list of cells to mark, taken from `Game.highlights()`. `main_gui.py` (G2) builds `Game()` and calls `run(game)`.
+
+**Turn order: the player must see every move as its own frame.** `human moves -> render -> short pause ("AI is thinking...") -> AI moves -> render`.
+
+1. `on_human_move()` never calls `ai_move()`. It only validates and applies the human's move.
+2. After an accepted human move, the GUI calls `render()` and draws that frame **before** the AI search starts.
+3. Only then does the GUI show "AI is thinking..." and call `ai_move()` as a separate step.
+4. `ai_move()` takes **at least `AI_MIN_DELAY` seconds** in total (the search time counts toward it). If the search finishes early, it waits for the rest.
+5. The AI's move is rendered as its own frame. Human input is ignored while the AI is thinking.
+6. If the human's move ends the game, `ai_move()` is never called.
+
+No threading: the window may freeze during the search, which is fine with the "thinking..." message.
+
+### 3.16 What happens during one game (contract section 9)
+
+- **Human turn:** the GUI turns a click into a move tuple, for example `('wall', ('H', 3, 3))`, and calls `Game.on_human_move(move)`. The controller validates with
+  `wall_error(state, wall)` or `legal_moves(state)`. If invalid it returns `(False, message)` with the text from section 3.14. If valid it calls `apply(state, move)`
+  (a new `State`, `turn` swapped) and returns `(True, "")`. The GUI then reads `game.state` and `game.highlights()` and calls `render(...)`.
+- **AI turn:** the GUI sees `state.turn == 1`, shows "thinking...", and calls `Game.ai_move()`. That calls `best_move(...)`, which gets its options from
+  `candidate_moves(state)`, simulates each with `apply(state, move)`, scores the result with `evaluate(state, player)`, and `evaluate` calls `path_len_for(state, player)`
+  (pawns ignored, walls respected). After at most about 3 seconds minimax returns `(move, SearchStats)`. If it finished faster than `AI_MIN_DELAY`, `ai_move()` waits
+  for the rest. Then the controller calls `apply(state, move)` and the GUI renders the new state.
+- **End:** after every `apply()` the system checks `State.winner()`. A pawn on its goal row (row 0 for A, row 8 for B) gives `0` or `1`, `Game.is_over()` becomes true,
+  and the loop stops. If the human's move wins, the AI never moves.
 
 ## 4. File structure and import map
 
@@ -476,3 +583,31 @@ Quote the exact contract section for: [question]. If it is not written in CONTRA
 - Imports follow section 4.
 - No `: type` on parameters, no `|` or `Optional`, every function except `__init__` has a `-> type`, and no `typing`, `__future__` or `dataclasses` import in any changed file.
 - Anything not in the sources is flagged, not invented.
+
+## 12. Performance budget and open items (contract section 10 and the TODOs)
+
+- An AI move must finish in **under 3 seconds** at the default depth on a normal laptop. L3 confirms this on Day 7, when `time_limit` is done.
+- `AI_MIN_DELAY = 0.8` seconds, a constant in `game/controller.py`. G2 tunes it on Day 8 while playing against the AI: long enough to feel natural, short enough not to be annoying.
+- `shortest_path` time per call: **no target yet**. L2 and L3 agree one on Day 7 and write it into this guide and the contract.
+- The edge-of-board jump rule (section 3.11, rule 5) is **not confirmed yet**.
+- Anything marked "not confirmed" here is `NOT IN THE SOURCES`: use the stated reading, flag it in part 6 of the answer, and do not present it as agreed.
+
+## 13. Team workflow, review ring and checkpoints (contract section 11 and the to-do list)
+
+- Folders: `game/` (L1, L2; `controller.py` is G2), `ai/` (L3, L4), `ui/` (G1), `experiments/` (L3 and L4, each in their own function), `tests/` (everyone, one test file per owner), `docs/`. Entry point: `main_gui.py` (G2).
+- One branch per feature, named `feature/<name>-<topic>`, merged by pull request. `main` must always run.
+- Every pull request includes tests. Run all tests from the project root with `python -m unittest discover tests`. Run scripts from the project root too: `python main_gui.py`.
+- **Review ring** (X reviews Y's pull requests): L1 -> L2 -> L3 -> L4 -> G1 -> G2 -> L1. That is: L1 reviews L2's PRs, L2 reviews L3's, L3 reviews L4's, L4 reviews G1's, G1 reviews G2's, and G2 reviews L1's.
+- One owner per file (section 7). Nobody edits another person's file; ask in the group chat. Contract or guide changes need approval from the owner and everyone who uses it.
+- `docs/report.md`: each owner writes only their own section and G2 merges. No two people edit the same section.
+
+| When | Checkpoint | Who runs it | What must be true |
+|---|---|---|---|
+| Day 1 (2026-11-11) | Contract meeting | G2 | Contract agreed by all six; empty skeleton repo live (no demo committed); `unittest` runs clean |
+| Day 6 (2026-11-16) | CHECKPOINT 1 | G2 | Window opens, a human move is accepted, the AI answers after a pause; issues assigned |
+| Day 8 (2026-11-18) | CHECKPOINT 2 | G2 | Full game playable with every module real; **feature freeze starts** |
+| Day 9 (2026-11-19) | Bug-fix day | Everyone | Zero open issues; the `unittest` suite passes 3 times in a row |
+| Day 10 (2026-11-20) | Report merge | G2 | `docs/report.md` merged; README has run and test commands |
+| Day 11 (2026-11-21) | Submission | G2 | Tag, zip, report; nobody pushes after the tag |
+
+Day themes: 1 Meeting day, 2 Foundations, 3 Core pieces, 4 Walls and validation, 5 Engine and search, 6 Rules and wiring, 7 Jumps and tuning, 8 Full game, 9 Bug-fix day, 10 Report, 11 Submission.

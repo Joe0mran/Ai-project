@@ -1,14 +1,13 @@
 """Minimax and alpha-beta search (owner: L3)."""
-from game.board import State, apply
-#following imports are commented for now
-
-# from ai.candidates import candidate_moves
-# from ai.heuristic import evaluate
-
+from game.board import apply
+from ai.candidates import candidate_moves
+from ai.heuristic import evaluate
 import time
 
 
 class SearchStats:
+    """Counters for one search."""
+
     def __init__(self, nodes = 0, depth = 0, seconds = 0.0):
         self.nodes = nodes
         self.depth = depth
@@ -47,7 +46,6 @@ def run_minimax(state, depth, successors, evaluate, prune = True):
     stats.seconds = time.perf_counter() - start #calculate the excution time
     return value, stats
 
-
-def best_move(state: State, depth: int = 2, weights: dict = None, prune: bool = True, time_limit: float = None) -> tuple:
+def best_move(state, depth = 2, weights = None, prune = True, time_limit = None) -> tuple:
     """Return (move, SearchStats). No global counters."""
     raise NotImplementedError("L3: Day 2 (plain minimax), Day 3 (alpha-beta), Day 4 (this signature), Day 5 (real engine)")

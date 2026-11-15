@@ -1,7 +1,7 @@
 """Owner: L1. Tests for State, can_step, apply, pawn_moves, legal_moves."""
 import unittest
 
-from game.board import START, WALLS_PER_PLAYER, State, can_step
+from game.board import START, WALLS_PER_PLAYER, State, apply, can_step
 
 
 class TestState(unittest.TestCase):
@@ -98,3 +98,79 @@ class TestCanStep(unittest.TestCase):
     def test_unknown_direction_raises(self):
         with self.assertRaises(ValueError):
             can_step(State(), (4, 4), "diagonal")
+
+
+class TestWinner(unittest.TestCase):
+    def test_no_winner_at_start(self):
+        self.assertIsNone(State().winner())
+
+    def test_player0_wins_on_row0(self):
+        s = State(pos={0: (0, 4), 1: (4, 4)})
+        self.assertEqual(s.winner(), 0)
+
+    def test_player1_wins_on_row8(self):
+        s = State(pos={0: (4, 4), 1: (8, 4)})
+        self.assertEqual(s.winner(), 1)
+
+    def test_player0_not_winner_on_row1(self):
+        s = State(pos={0: (1, 4), 1: (4, 4)})
+        self.assertIsNone(s.winner())
+
+    def test_player1_not_winner_on_row7(self):
+        s = State(pos={0: (4, 4), 1: (7, 4)})
+        self.assertIsNone(s.winner())
+
+    def test_winner_ignores_turn(self):
+        s = State(pos={0: (0, 4), 1: (4, 4)}, turn=1)
+        self.assertEqual(s.winner(), 0)
+
+
+class TestApply(unittest.TestCase):
+    def test_apply_pawn_move_moves_the_pawn(self):
+        s = State()
+        s2 = apply(s, (7, 4))
+        self.assertEqual(s2.pos[0], (7, 4))
+        self.assertEqual(s2.pos[1], (0, 4))
+        self.assertEqual(s2.turn, 1)
+
+    def test_apply_pawn_move_flips_turn(self):
+        s = State(turn=1)
+        s2 = apply(s, (1, 4))
+        self.assertEqual(s2.pos[1], (1, 4))
+        self.assertEqual(s2.turn, 0)
+
+    def test_apply_returns_new_state(self):
+        s = State()
+        s2 = apply(s, (7, 4))
+        self.assertIsNot(s2, s)
+        self.assertEqual(s.pos[0], (8, 4))
+        self.assertEqual(s.turn, 0)
+        self.assertEqual(s2.pos[0], (7, 4))
+
+    def test_apply_keeps_walls_and_walls_left(self):
+        s = State(walls=frozenset({("H", 6, 4)}), walls_left={0: 9, 1: 10})
+        s2 = apply(s, (7, 4))
+        self.assertEqual(s2.walls, frozenset({("H", 6, 4)}))
+        self.assertEqual(s2.walls_left, {0: 9, 1: 10})
+
+    def test_apply_does_not_change_other_pawn(self):
+        s = State(pos={0: (8, 4), 1: (3, 3)})
+        s2 = apply(s, (7, 4))
+        self.assertEqual(s2.pos[1], (3, 3))
+
+    def test_apply_wall_move_raises(self):
+        with self.assertRaises(NotImplementedError):
+            apply(State(), ("H", 6, 4))
+        with self.assertRaises(NotImplementedError):
+            apply(State(), ("V", 6, 4))
+
+    def test_apply_jump_move_is_just_a_pawn_move(self):
+        s = State(pos={0: (8, 4), 1: (7, 4)})
+        s2 = apply(s, (6, 4))
+        self.assertEqual(s2.pos[0], (6, 4))
+        self.assertEqual(s2.turn, 1)
+
+    def test_apply_winning_move(self):
+        s = State(pos={0: (1, 4), 1: (4, 4)})
+        s2 = apply(s, (0, 4))
+        self.assertEqual(s2.winner(), 0)

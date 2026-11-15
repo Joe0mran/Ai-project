@@ -7,14 +7,17 @@ BACKGROUND = (30, 30, 30)
 
 
 def cell_to_pixel(r, c) -> tuple:
+    """Pixel position of cell (r, c)."""
     raise NotImplementedError("G1: Day 3")
 
 
-def pixel_to_cell(x, y):
+def pixel_to_cell(x, y) -> tuple:
+    """Cell (r, c) under pixel (x, y), or None if outside the board."""
     raise NotImplementedError("G1: Day 3")
 
 
 def render(state, highlights, message) -> None:
+    """Draw the board, pawns, walls, highlights and the status message."""
     raise NotImplementedError("G1: Day 4 to Day 8")
 
 
