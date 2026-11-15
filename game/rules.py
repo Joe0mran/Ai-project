@@ -15,6 +15,33 @@ def legal_moves(state: State) -> list:
 
 
 # ---- L2: wall functions ----
-def wall_error(state: State, wall: tuple):
-    """None if the wall is legal, otherwise one error code (contract section 7)."""
-    raise NotImplementedError("L2: Day 4 (range, walls left, overlap), Day 5 (crossing), Day 6 (trapping)")
+def wall_cells(wall) -> tuple:
+    """Return the two cells (row, col) that the wall touches."""
+    orientation, r, c = wall
+    if orientation == 'H':
+        return ((r, c), (r, c + 1))
+    return ((r, c), (r + 1, c))
+
+
+def wall_error(state, wall) -> str:
+    """Return the first error code for the wall, or None if no error is found."""
+    orientation, r, c = wall
+
+    # Check 1: the wall must be inside the board
+    if orientation not in ('H', 'V') or r < 0 or r > 7 or c < 0 or c > 7:
+        return 'OUT_OF_RANGE'
+
+    # Check 2: the player to move must have walls left
+    if state.walls_left[state.turn] == 0:
+        return 'NO_WALLS_LEFT'
+
+    # Check 3: no wall of the same orientation in the same or a neighbouring slot
+    if orientation == 'H':
+        same_line = [('H', r, c - 1), ('H', r, c), ('H', r, c + 1)]
+    else:
+        same_line = [('V', r - 1, c), ('V', r, c), ('V', r + 1, c)]
+    for other in same_line:
+        if other in state.walls:
+            return 'OVERLAPS'
+
+    return None
