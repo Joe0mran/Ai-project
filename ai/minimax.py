@@ -48,6 +48,44 @@ def run_minimax(state, depth, successors, evaluate, prune = True) -> tuple:
     stats.seconds = time.perf_counter() - start #calculate the excution time
     return value, stats
 
-def best_move(state, depth = 2, weights = None, prune = True, time_limit = None) -> tuple:
-    """Return (move, SearchStats). No global counters."""
-    raise NotImplementedError("L3: Day 2 (plain minimax), Day 3 (alpha-beta), Day 4 (this signature), Day 5 (real engine)")
+# moves_fn	Generates legal moves
+# apply_fn	Applies a move to the board
+# eval_fn	Evaluates a board state
+
+def best_move(state, depth = 2, weights = None, prune = True, time_limit = None, moves_fn = None, apply_fn = None, eval_fn = None) -> tuple:
+    """Return (move, SearchStats); move is None if there is nothing to play. No global counters."""
+    if moves_fn is None or apply_fn is None or eval_fn is None:
+        raise NotImplementedError("L3: Day 5 (default to candidate_moves, apply, evaluate)")
+    me = state.turn  #the root player maximises, the opponent minimises
+    search_depth = max(depth, 1) #ensures depth is at least 1.
+    stats = SearchStats(depth=search_depth) 
+    start = time.perf_counter()
+
+
+
+    def successors(s):
+        if s.winner() is not None:
+            return [] #If the game is over, return an empty list. 
+        return [apply_fn(s, m) for m in moves_fn(s)]
+                #Otherwise, generate all legal moves and apply each one to create new board states.
+    def score(s):
+        return eval_fn(s, me, weights)
+
+    stats.nodes += 1  # the root
+    chosen = None
+    alpha = float("-inf")
+    if state.winner() is None:
+        for move in moves_fn(state):
+            child = apply_fn(state, move)
+            value = minimax(child, search_depth - 1, False, successors, score, stats, prune, alpha, float("inf"))
+            if chosen is None or value > alpha:  # strict >, so ties keep the first move
+                chosen = move
+                alpha = value
+    stats.seconds = time.perf_counter() - start
+    return chosen, stats
+
+
+
+# def best_move(state, depth = 2, weights = None, prune = True, time_limit = None) -> tuple:
+#     """Return (move, SearchStats). No global counters."""
+#     raise NotImplementedError("L3: Day 2 (plain minimax), Day 3 (alpha-beta), Day 4 (this signature), Day 5 (real engine)")
