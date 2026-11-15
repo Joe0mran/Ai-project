@@ -18,7 +18,11 @@ class State:
 
     def winner(self) -> int:
         """Return 0, 1, or None."""
-        raise NotImplementedError("L1: Day 3")
+        if self.pos[0][0] == GOAL_ROW[0]:
+            return 0
+        if self.pos[1][0] == GOAL_ROW[1]:
+            return 1
+        return None
 
 
 def can_step(state, cell, direction) -> bool:
@@ -44,4 +48,8 @@ def can_step(state, cell, direction) -> bool:
 
 def apply(state, move) -> State:
     """Return a NEW State after the move. Assumes the move is legal."""
-    raise NotImplementedError("L1: Day 3 (pawn moves), Day 4 (wall moves)")
+    if len(move) == 3:
+        raise NotImplementedError("L1: Day 4 (wall moves)")
+    pos = dict(state.pos)
+    pos[state.turn] = move
+    return State(pos=pos, walls=state.walls, walls_left=state.walls_left, turn=1 - state.turn)
