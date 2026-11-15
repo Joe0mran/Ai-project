@@ -158,11 +158,45 @@ class TestApply(unittest.TestCase):
         s2 = apply(s, ("move", (7, 4)))
         self.assertEqual(s2.pos[1], (3, 3))
 
-    def test_apply_wall_move_raises(self) -> None:
-        with self.assertRaises(NotImplementedError):
-            apply(State(), ("wall", ("H", 6, 4)))
-        with self.assertRaises(NotImplementedError):
-            apply(State(), ("wall", ("V", 6, 4)))
+    def test_apply_wall_adds_wall_and_reduces_walls_left(self) -> None:
+        s = State()
+        s2 = apply(s, ("wall", ("H", 6, 4)))
+        self.assertEqual(s2.walls, frozenset({("H", 6, 4)}))
+        self.assertEqual(s2.walls_left, {0: 9, 1: 10})
+        self.assertEqual(s2.turn, 1)
+        self.assertEqual(s2.pos, dict(START))
+
+    def test_apply_wall_does_not_mutate_old_state(self) -> None:
+        s = State()
+        s2 = apply(s, ("wall", ("H", 6, 4)))
+        self.assertEqual(s.walls, frozenset())
+        self.assertEqual(s.walls_left, {0: 10, 1: 10})
+        self.assertEqual(s.turn, 0)
+        self.assertIsNot(s2, s)
+
+    def test_apply_wall_is_seen_by_can_step_horizontal(self) -> None:
+        s2 = apply(State(), ("wall", ("H", 7, 4)))
+        self.assertFalse(can_step(s2, (7, 4), "down"))
+        self.assertFalse(can_step(s2, (7, 5), "down"))
+        self.assertFalse(can_step(s2, (8, 4), "up"))
+        self.assertFalse(can_step(s2, (8, 5), "up"))
+        self.assertTrue(can_step(s2, (7, 3), "down"))
+        self.assertTrue(can_step(s2, (8, 3), "up"))
+
+    def test_apply_wall_is_seen_by_can_step_vertical(self) -> None:
+        s2 = apply(State(), ("wall", ("V", 7, 4)))
+        self.assertFalse(can_step(s2, (7, 4), "right"))
+        self.assertFalse(can_step(s2, (8, 4), "right"))
+        self.assertFalse(can_step(s2, (7, 5), "left"))
+        self.assertFalse(can_step(s2, (8, 5), "left"))
+        self.assertTrue(can_step(s2, (7, 5), "right"))
+
+    def test_apply_wall_by_player_one_reduces_only_theirs(self) -> None:
+        s = State(turn=1)
+        s2 = apply(s, ("wall", ("V", 6, 4)))
+        self.assertEqual(s2.walls_left, {0: 10, 1: 9})
+        self.assertEqual(s2.turn, 0)
+        self.assertEqual(s2.pos, dict(START))
 
     def test_apply_jump_move_is_just_a_pawn_move(self) -> None:
         s = State(pos={0: (8, 4), 1: (7, 4)})

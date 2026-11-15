@@ -49,8 +49,12 @@ def can_step(state, cell, direction) -> bool:
 def apply(state, move) -> State:
     """Return a NEW State after the move. Assumes the move is legal."""
     if move[0] == "wall":
-        raise NotImplementedError("L1: Day 4 (wall moves)")
+        walls = state.walls | {move[1]}
+        walls_left = dict(state.walls_left)
+        walls_left[state.turn] -= 1
+        return State(pos=dict(state.pos), walls=walls, walls_left=walls_left, turn=1 - state.turn)
     pos = dict(state.pos)
     pos[state.turn] = move[1]
     return State(pos=pos, walls=state.walls, walls_left=state.walls_left, turn=1 - state.turn)
+
 
