@@ -1,6 +1,4 @@
 """Position evaluation (owner: L4)."""
-
-from game.board import State
 from game.pathfinding import path_len_for
 
 DEFAULT_WEIGHTS = {
@@ -8,7 +6,7 @@ DEFAULT_WEIGHTS = {
     "walls_diff": 1
 }
 
-def evaluate(state, player, weights = None):
+def evaluate(state, player, weights = None) -> float:
     """Higher is better for player. +1000 / -1000 for a win / loss. Unknown weight keys are ignored."""
 
     # Identify the opponent.
