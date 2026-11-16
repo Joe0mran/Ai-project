@@ -16,6 +16,7 @@ ERROR_MESSAGES = {
     "TRAPS_PLAYER_B": "That wall would completely block player B.",
 }
 
+MOVE_NOT_ALLOWED = "That move isn't allowed."
 
 class Game:
     """Holds the current State and is the only object the GUI talks to (contract section 8)."""
@@ -28,14 +29,26 @@ class Game:
 
     def on_human_move(self, move) -> tuple:
         """Validate and apply the human move only. Returns (True, "") or (False, message). Never starts the AI."""
+        if self.is_over():
+            return False, MOVE_NOT_ALLOWED
         if isinstance(move, tuple) and move[0] == "move":
             dest = move[1]
             if dest in pawn_moves(self.state):
                 self.state = apply(self.state, move)
                 return True, ""
-            return False, "That move isn't allowed."
-        return False, "That move isn't allowed."
+            return False, MOVE_NOT_ALLOWED
+        if isinstance(move, tuple) and move[0] == "wall":
+            code = wall_error(self.state, move[1])
+            if code is not None:
+                return False, ERROR_MESSAGES.get(code, MOVE_NOT_ALLOWED)
+            self.state = apply(self.state, move)
+            return True, ""
+        return False, MOVE_NOT_ALLOWED
 
+    def highlights(self) -> list:
+        """"Return legal pawn destinations for the human player.""" 
+        return pawn_moves(self.state)
+    
     def ai_move(self) -> tuple:
         """Search and apply the AI move. Takes at least AI_MIN_DELAY seconds. Returns (move, SearchStats)."""
         raise NotImplementedError("G2: Day 5")
@@ -48,9 +61,6 @@ class Game:
         """Read-only: would this move be accepted? Returns (bool, str). Never changes the state."""
         raise NotImplementedError("G2: Day 5")
 
-    def highlights(self) -> list:
-        """Cells the player to move can reach now (from pawn_moves)."""
-        raise NotImplementedError("G2: Day 4")
 
     def reset(self) -> None:
         """Start a new game."""
