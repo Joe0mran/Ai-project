@@ -44,4 +44,9 @@ def wall_error(state, wall) -> str:
         if other in state.walls:
             return 'OVERLAPS'
 
+    # Check 4: no wall of the other orientation with the same centre
+    other_orientation = 'V' if orientation == 'H' else 'H'
+    if (other_orientation, r, c) in state.walls:
+        return 'CROSSES'
+
     return None
