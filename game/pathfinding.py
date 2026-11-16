@@ -9,7 +9,7 @@ _MOVES = (
 )
 
 
-def shortest_path(state, player):
+def shortest_path(state, player) -> list:
     """BFS shortest path from state.pos[player] to any cell in the goal row.
 
     Pawns and jumps are ignored; only board edges and walls block movement.
@@ -50,7 +50,7 @@ def path_len_for(state, player) -> int:
         return None
     return len(path) - 1
 
-def _reconstruct(parents, end):
+def _reconstruct(parents, end) -> list:
     path = []
     cur = end
     while cur is not None:
