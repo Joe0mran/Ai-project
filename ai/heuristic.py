@@ -1,18 +1,22 @@
+
 """Position evaluation (owner: L4)."""
+
+from game.board import N, can_step
 from game.pathfinding import path_len_for
+
 
 DEFAULT_WEIGHTS = {
     "path_diff": 10,
-    "walls_diff": 1
+    "walls_diff": 1,
+    "wall_advantage": 0.0,
 }
 
-def evaluate(state, player, weights = None) -> float:
-    """Higher is better for player. +1000 / -1000 for a win / loss. Unknown weight keys are ignored."""
 
-    # Identify the opponent.
+def evaluate(state, player, weights = None) -> float:
+    """Evaluate the position from the given player's perspective."""
+
     other = 1 - player
 
-    # Check if the game has already ended.
     winner = state.winner()
 
     if winner == player:
@@ -21,33 +25,64 @@ def evaluate(state, player, weights = None) -> float:
     if winner == other:
         return -1000.0
 
-    # Copy default weights to avoid modifying the original dictionary.
     w = DEFAULT_WEIGHTS.copy()
 
-    # Override known weights only.
-    # Unknown keys are ignored, and missing keys keep their defaults.
     if weights is not None:
         for key in DEFAULT_WEIGHTS:
             if key in weights:
                 w[key] = weights[key]
 
-    # Calculate shortest path lengths using L2's pathfinding function.
     player_path = path_len_for(state, player)
     opponent_path = path_len_for(state, other)
 
-    # Calculate path difference.
     path_diff = opponent_path - player_path
 
-    # Calculate remaining walls difference.
     walls_diff = (
         state.walls_left[player]
         - state.walls_left[other]
     )
 
-    # Calculate the final heuristic score.
+    wall_blocks = {
+        player: 0,
+        other: 0,
+    }
+
+    for current_player in (player, other):
+        row, col = state.pos[current_player]
+        blocked_count = 0
+
+        for direction, row_delta, col_delta in (
+            ("up", -1, 0),
+            ("down", 1, 0),
+            ("left", 0, -1),
+            ("right", 0, 1),
+        ):
+            next_row = row + row_delta
+            next_col = col + col_delta
+
+            inside_board = (
+                0 <= next_row < N
+                and 0 <= next_col < N
+            )
+
+            if inside_board and not can_step(
+                state,
+                (row, col),
+                direction,
+            ):
+                blocked_count += 1
+
+        wall_blocks[current_player] = blocked_count
+
+    wall_advantage = (
+        wall_blocks[other]
+        - wall_blocks[player]
+    )
+
     score = (
         w["path_diff"] * path_diff
         + w["walls_diff"] * walls_diff
+        + w["wall_advantage"] * wall_advantage
     )
 
     return float(score)
