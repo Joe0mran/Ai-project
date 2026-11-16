@@ -1,2 +1,98 @@
 """Owner: L2. Tests for wall_error (one test per error code)."""
 import unittest
+from game.rules import wall_cells, wall_error
+
+
+class FakeState:
+    """Minimal state with only the fields wall_error reads."""
+
+    def __init__(self, walls = frozenset(), walls_left = None, turn = 0):
+        self.walls = walls
+        if walls_left is None:
+            walls_left = {0: 10, 1: 10}
+        self.walls_left = walls_left
+        self.turn = turn
+
+
+class TestWallCells(unittest.TestCase):
+    def test_wall_cells_horizontal(self) -> None:
+        self.assertEqual(wall_cells(('H', 3, 4)), ((3, 4), (3, 5)))
+
+    def test_wall_cells_vertical(self) -> None:
+        self.assertEqual(wall_cells(('V', 3, 4)), ((3, 4), (4, 4)))
+
+    def test_wall_cells_at_last_slot(self) -> None:
+        self.assertEqual(wall_cells(('H', 7, 7)), ((7, 7), (7, 8)))
+
+
+class TestOutOfRange(unittest.TestCase):
+    def test_column_8_is_out_of_range(self) -> None:
+        self.assertEqual(wall_error(FakeState(), ('H', 0, 8)), 'OUT_OF_RANGE')
+
+    def test_row_8_is_out_of_range(self) -> None:
+        self.assertEqual(wall_error(FakeState(), ('V', 8, 0)), 'OUT_OF_RANGE')
+
+    def test_negative_row_is_out_of_range(self) -> None:
+        self.assertEqual(wall_error(FakeState(), ('H', -1, 0)), 'OUT_OF_RANGE')
+
+    def test_bad_orientation_is_out_of_range(self) -> None:
+        self.assertEqual(wall_error(FakeState(), ('X', 0, 0)), 'OUT_OF_RANGE')
+
+
+class TestNoWallsLeft(unittest.TestCase):
+    def test_player_0_with_no_walls_is_rejected(self) -> None:
+        state = FakeState(walls_left = {0: 0, 1: 10}, turn = 0)
+        self.assertEqual(wall_error(state, ('H', 3, 3)), 'NO_WALLS_LEFT')
+
+    def test_only_the_player_to_move_counts(self) -> None:
+        state = FakeState(walls_left = {0: 0, 1: 10}, turn = 1)
+        self.assertIsNone(wall_error(state, ('H', 3, 3)))
+
+
+class TestOverlaps(unittest.TestCase):
+    def test_same_wall_twice_overlaps(self) -> None:
+        state = FakeState(walls = frozenset({('H', 2, 2)}))
+        self.assertEqual(wall_error(state, ('H', 2, 2)), 'OVERLAPS')
+
+    def test_h_wall_overlaps_right_neighbour(self) -> None:
+        state = FakeState(walls = frozenset({('H', 0, 0)}))
+        self.assertEqual(wall_error(state, ('H', 0, 1)), 'OVERLAPS')
+
+    def test_h_wall_overlaps_left_neighbour(self) -> None:
+        state = FakeState(walls = frozenset({('H', 0, 1)}))
+        self.assertEqual(wall_error(state, ('H', 0, 0)), 'OVERLAPS')
+
+    def test_v_wall_overlaps_wall_below(self) -> None:
+        state = FakeState(walls = frozenset({('V', 1, 0)}))
+        self.assertEqual(wall_error(state, ('V', 0, 0)), 'OVERLAPS')
+
+    def test_v_wall_overlaps_wall_above(self) -> None:
+        state = FakeState(walls = frozenset({('V', 0, 0)}))
+        self.assertEqual(wall_error(state, ('V', 1, 0)), 'OVERLAPS')
+
+    def test_h_walls_two_slots_apart_do_not_overlap(self) -> None:
+        state = FakeState(walls = frozenset({('H', 0, 0)}))
+        self.assertIsNone(wall_error(state, ('H', 0, 2)))
+
+    def test_other_orientation_in_next_slot_is_not_overlap(self) -> None:
+        state = FakeState(walls = frozenset({('V', 3, 3)}))
+        self.assertIsNone(wall_error(state, ('H', 3, 4)))
+
+
+class TestCheckOrder(unittest.TestCase):
+    def test_out_of_range_comes_before_no_walls_left(self) -> None:
+        state = FakeState(walls_left = {0: 0, 1: 10})
+        self.assertEqual(wall_error(state, ('H', 0, 8)), 'OUT_OF_RANGE')
+
+    def test_no_walls_left_comes_before_overlaps(self) -> None:
+        state = FakeState(walls = frozenset({('H', 0, 0)}), walls_left = {0: 0, 1: 10})
+        self.assertEqual(wall_error(state, ('H', 0, 0)), 'NO_WALLS_LEFT')
+
+
+class TestLegalWall(unittest.TestCase):
+    def test_legal_wall_returns_none(self) -> None:
+        self.assertIsNone(wall_error(FakeState(), ('H', 3, 3)))
+
+
+if __name__ == '__main__':
+    unittest.main()
