@@ -1,6 +1,7 @@
 """Move rules. Shared file: L1 edits the pawn functions, L2 edits the wall functions."""
 from game.board import apply, can_step
 from game.pathfinding import shortest_path, path_len_for
+from game.board import State, can_step
 
 
 # ---- L1: pawn functions ----
@@ -48,5 +49,12 @@ def wall_error(state, wall) -> str:
     other_orientation = 'V' if orientation == 'H' else 'H'
     if (other_orientation, r, c) in state.walls:
         return 'CROSSES'
+
+    # Check 5: the wall must not leave either player without a path
+    after = State(pos=state.pos, walls=state.walls | {wall})
+    if shortest_path(after, 0) is None:
+        return 'TRAPS_PLAYER_A'
+    if shortest_path(after, 1) is None:
+        return 'TRAPS_PLAYER_B'
 
     return None
