@@ -1,0 +1,6 @@
+[run]
+source = game, ai, ui
+branch = True
+
+[report]
+show_missing = True
