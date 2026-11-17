@@ -12,10 +12,14 @@ def pawn_moves(state) -> list:
     for direction, dr, dc in (("up", -1, 0), ("down", 1, 0), ("left", 0, -1), ("right", 0, 1)):
         if not can_step(state, (r, c), direction):
             continue
-        dest = (r + dr, c + dc)
-        if dest != opponent:
-            moves.append(dest)
+        nr, nc = r + dr, c + dc
+        if (nr, nc) == opponent:
+            if can_step(state, (nr, nc), direction):
+                moves.append((nr + dr, nc + dc))
+        else:
+            moves.append((nr, nc))
     return moves
+
 
 
 
