@@ -13,6 +13,7 @@ GRID_COLOR = (70, 70, 70)
 PAWN_A_COLOR = (70, 130, 240)
 PAWN_B_COLOR = (230, 75, 75)
 WALL_COLOR = (210, 140, 40)
+WALL_PREVIEW_COLOR = (240, 200, 100)
 STATUS_BG_COLOR = (20, 20, 20)
 STATUS_TEXT_COLOR = (240, 240, 240)
 
@@ -39,7 +40,31 @@ def pixel_to_cell(x, y) -> tuple:
     return (r, c)
 
 
-def render(state, highlights, message) -> None:
+def pixel_to_wall(x, y) -> tuple:
+    """Wall slot ('H' | 'V', r, c) near pixel (x, y), or None."""
+    if x < MARGIN or y < MARGIN or x >= WINDOW_WIDTH or y >= WINDOW_HEIGHT:
+        return None
+    c_line = round((x - MARGIN) / CELL)
+    r_line = round((y - MARGIN) / CELL)
+    dx = abs((x - MARGIN) - c_line * CELL)
+    dy = abs((y - MARGIN) - r_line * CELL)
+    threshold = 18
+    if min(dx, dy) > threshold:
+        return None
+    if dy < dx and 1 <= r_line <= BOARD_SIZE - 1:
+        r = r_line - 1
+        c = round((x - MARGIN) / CELL) - 1
+        c = max(0, min(7, c))
+        return ("H", r, c)
+    if dx <= dy and 1 <= c_line <= BOARD_SIZE - 1:
+        c = c_line - 1
+        r = round((y - MARGIN) / CELL) - 1
+        r = max(0, min(7, r))
+        return ("V", r, c)
+    return None
+
+
+def render(state, highlights, message, hovered_wall = None) -> None:
     """Draw the board, pawns, walls, highlights and the status message."""
     screen = pygame.display.get_surface()
     if screen is None:
@@ -64,9 +89,9 @@ def render(state, highlights, message) -> None:
 
     # 3. Walls
     walls_to_draw = []
-    if hasattr(state, "walls") and state.walls:
+    if hasattr(state, "walls"):
         walls_to_draw = list(state.walls)
-    elif isinstance(state, dict) and state.get("walls"):
+    elif isinstance(state, dict) and "walls" in state:
         walls_to_draw = list(state["walls"])
     else:
         walls_to_draw = DEMO_WALLS
@@ -89,7 +114,26 @@ def render(state, highlights, message) -> None:
             )
         pygame.draw.rect(screen, WALL_COLOR, wall_rect)
 
-    # 4. Pawns
+    # 4. Hovered wall preview
+    if hovered_wall is not None:
+        ori, r, c = hovered_wall
+        if ori == "H":
+            preview_rect = pygame.Rect(
+                MARGIN + c * CELL,
+                MARGIN + (r + 1) * CELL - WALL_THICKNESS // 2,
+                2 * CELL,
+                WALL_THICKNESS,
+            )
+        else:
+            preview_rect = pygame.Rect(
+                MARGIN + (c + 1) * CELL - WALL_THICKNESS // 2,
+                MARGIN + r * CELL,
+                WALL_THICKNESS,
+                2 * CELL,
+            )
+        pygame.draw.rect(screen, WALL_PREVIEW_COLOR, preview_rect)
+
+    # 5. Pawns
     pos_map = None
     if hasattr(state, "pos"):
         pos_map = state.pos
@@ -111,11 +155,32 @@ def run(game) -> None:
     pygame.display.set_caption("Quoridor")
     clock = pygame.time.Clock()
     running = True
+    last_hovered_wall = None
+
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                mx, my = event.pos
+                wall = pixel_to_wall(mx, my)
+                if wall is not None:
+                    move = ("wall", wall)
+                    print(move)
+                else:
+                    cell = pixel_to_cell(mx, my)
+                    if cell is not None:
+                        move = ("move", cell)
+                        print(move)
+
+        mx, my = pygame.mouse.get_pos()
+        hovered_wall = pixel_to_wall(mx, my)
+        if hovered_wall != last_hovered_wall:
+            last_hovered_wall = hovered_wall
+            if hovered_wall is not None:
+                print(("wall", hovered_wall))
+
         state = getattr(game, "state", game)
-        render(state, [], "")
+        render(state, [], "", hovered_wall = hovered_wall)
         clock.tick(30)
     pygame.quit()
