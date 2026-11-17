@@ -1,6 +1,8 @@
 """Owner: L3. Tests for minimax, alpha-beta and best_move."""
 import unittest
-from ai.minimax import SearchStats, minimax, run_minimax, search_root
+from game.board import State, apply
+from game.rules import legal_moves
+from ai.minimax import SearchStats, minimax, run_minimax, best_move, search_root
 
 mock_successors = lambda n: n if isinstance(n, list) else [] #if n is a list, return n, else return an empty list
 mock_evaluate = lambda n: n
@@ -17,6 +19,13 @@ class ToyState:
 toy_moves = lambda s: list(range(len(s.tree))) if isinstance(s.tree, list) else []  # a move = index of the child
 toy_apply = lambda s, m: ToyState(s.tree[m], 1 - s.turn)
 toy_eval = lambda s, player, weights = None: s.tree
+
+def mock_leaves(n):
+    """All leaf values under a toy-tree node."""
+    return [x for c in n for x in mock_leaves(c)] if isinstance(n, list) else [n]
+
+
+toy_avg_eval = lambda s, player, weights = None: sum(mock_leaves(s.tree)) / len(mock_leaves(s.tree))
 
 class TestMinimax(unittest.TestCase):
     def test_depth2(self):
@@ -143,6 +152,50 @@ class TestSearchRoot(unittest.TestCase):
         self.assertIsNone(move)
         self.assertEqual(stats.nodes, 1)
 
+class TestMoveOrdering(unittest.TestCase):
+    def test_same_best_move_fewer_nodes_on_three_positions(self):
+        samples = [
+            ([[3, 5], [9, 2]], 2, 0, 7, 7, 6),
+            ([[4, 6], [8, 1], [7, 2], [5, 9]], 2, 3, 13, 13, 11),
+            ([[[5, 4], [9, 8]], [[7, 6], [1, 2]]], 3, 0, 15, 14, 11),
+        ]
+        for tree, depth, best, nodes_plain, nodes_unordered, nodes_ordered in samples:
+            move_plain, stats_plain = search_root(ToyState(tree), depth, None, False, toy_moves, toy_apply, toy_avg_eval)
+            move_ordered, stats_ordered = search_root(ToyState(tree), depth, None, True, toy_moves, toy_apply, toy_avg_eval)
+            _, stats_unordered = run_minimax(tree, depth, mock_successors, mock_evaluate, prune=True)
+            self.assertEqual(move_plain, best)
+            self.assertEqual(move_ordered, best)
+            self.assertEqual(stats_plain.nodes, nodes_plain)
+            self.assertEqual(stats_unordered.nodes, nodes_unordered)
+            self.assertEqual(stats_ordered.nodes, nodes_ordered)
+            self.assertLess(stats_ordered.nodes, stats_unordered.nodes)
+
+    def test_ties_still_keep_first_move(self):
+        for prune in (True, False):
+            move, _ = search_root(ToyState([[4, 5], [4, 9]]), 2, None, prune, toy_moves, toy_apply, toy_avg_eval)
+            self.assertEqual(move, 0)
+
+def engine_ready():
+    """True when L1's pawn_moves is implemented."""
+    try:
+        legal_moves(State())
+        return True
+    except NotImplementedError:
+        return False
+
+@unittest.skipUnless(engine_ready(), "L1 pawn_moves is not implemented yet")
+class TestBestMoveEngineOrdering(unittest.TestCase):
+    def test_same_move_fewer_nodes_on_three_positions(self):
+        positions = [
+            State(),
+            State(pos={0: (5, 4), 1: (3, 4)}),
+            State(pos={0: (6, 2), 1: (2, 6)}, turn=1),
+        ]
+        for state in positions:
+            move_plain, stats_plain = best_move(state, 2, None, False)
+            move, stats = best_move(state, 2, None, True)
+            self.assertEqual(move, move_plain)
+            self.assertLess(stats.nodes, stats_plain.nodes)
 
 if __name__ == "__main__":
     unittest.main()

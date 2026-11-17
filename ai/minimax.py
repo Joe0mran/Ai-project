@@ -52,7 +52,7 @@ def run_minimax(state, depth, successors, evaluate, prune = True) -> tuple:
 
 
 def search_root(state, depth, weights, prune, moves_fn, apply_fn, eval_fn) -> tuple:
-    """Root of the search with the move generator, apply and evaluate passed in. Returns (move, SearchStats); move is None if there is nothing to play."""
+    """Root of the search with the move generator, apply and evaluate passed in. Children are ordered when prune is True. Returns (move, SearchStats); move is None if there is nothing to play."""
     me = state.turn  # the root player maximises, the opponent minimises
     search_depth = max(depth, 1)  # ensures depth is at least 1
     stats = SearchStats(depth = search_depth)
@@ -61,7 +61,10 @@ def search_root(state, depth, weights, prune, moves_fn, apply_fn, eval_fn) -> tu
     def successors(s):
         if s.winner() is not None:
             return []  # the game is over, so this is a leaf
-        return [apply_fn(s, m) for m in moves_fn(s)]  # apply each move to create the new board states
+        children = [apply_fn(s, m) for m in moves_fn(s)]  # apply each move to create the new board states
+        if prune:  # move ordering: the player to move tries its best children first
+            children = sorted(children, key = score, reverse = (s.turn == me))
+        return children
 
     def score(s):
         return eval_fn(s, me, weights)
@@ -70,7 +73,7 @@ def search_root(state, depth, weights, prune, moves_fn, apply_fn, eval_fn) -> tu
     chosen = None
     alpha = float("-inf")
     if state.winner() is None:
-        for move in moves_fn(state):
+        for move in moves_fn(state):  # the root keeps its original order, so ties pick the same move
             child = apply_fn(state, move)
             value = minimax(child, search_depth - 1, False, successors, score, stats, prune, alpha, float("inf"))
             if chosen is None or value > alpha:  # strict >, so ties keep the first move
@@ -81,5 +84,5 @@ def search_root(state, depth, weights, prune, moves_fn, apply_fn, eval_fn) -> tu
 
 
 def best_move(state, depth = 2, weights = None, prune = True, time_limit = None) -> tuple:
-    """Return (move, SearchStats). No global counters. time_limit is not used yet (Day 7)."""
+    """Return (move, SearchStats). Moves are ordered when prune is True. time_limit is not used yet (Day 7)."""
     return search_root(state, depth, weights, prune, candidate_moves, apply, evaluate)
