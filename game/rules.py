@@ -6,7 +6,17 @@ from game.pathfinding import shortest_path, path_len_for
 # ---- L1: pawn functions ----
 def pawn_moves(state) -> list:
     """Every cell the player to move can reach this turn, including jumps."""
-    raise NotImplementedError("L1: Day 5 (steps), Day 6 (straight jump), Day 7 (diagonal jump)")
+    r, c = state.pos[state.turn]
+    opponent = state.pos[1 - state.turn]
+    moves = []
+    for direction, dr, dc in (("up", -1, 0), ("down", 1, 0), ("left", 0, -1), ("right", 0, 1)):
+        if not can_step(state, (r, c), direction):
+            continue
+        dest = (r + dr, c + dc)
+        if dest != opponent:
+            moves.append(dest)
+    return moves
+
 
 
 def legal_moves(state) -> list:

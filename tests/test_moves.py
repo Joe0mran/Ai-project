@@ -2,6 +2,7 @@
 import unittest
 
 from game.board import START, WALLS_PER_PLAYER, State, apply, can_step
+from game.rules import pawn_moves
 
 
 class TestState(unittest.TestCase):
@@ -208,3 +209,31 @@ class TestApply(unittest.TestCase):
         s = State(pos={0: (1, 4), 1: (4, 4)})
         s2 = apply(s, ("move", (0, 4)))
         self.assertEqual(s2.winner(), 0)
+
+class TestPawnMoves(unittest.TestCase):
+    def test_start_position_has_three_moves(self) -> None:
+        self.assertEqual(set(pawn_moves(State())), {(7, 4), (8, 3), (8, 5)})
+
+    def test_middle_cell_has_four_moves(self) -> None:
+        s = State(pos={0: (4, 4), 1: (0, 4)})
+        self.assertEqual(set(pawn_moves(s)), {(3, 4), (5, 4), (4, 3), (4, 5)})
+
+    def test_player_one_start_has_three_moves(self) -> None:
+        s = State(turn=1)
+        self.assertEqual(set(pawn_moves(s)), {(1, 4), (0, 3), (0, 5)})
+
+    def test_returns_a_list(self) -> None:
+        self.assertIsInstance(pawn_moves(State()), list)
+
+    def test_wall_blocks_a_step(self) -> None:
+        s = State(walls=frozenset({("H", 7, 4)}))
+        self.assertEqual(set(pawn_moves(s)), {(8, 3), (8, 5)})
+
+    def test_corner_has_two_moves(self) -> None:
+        s = State(pos={0: (0, 0), 1: (8, 8)})
+        self.assertEqual(set(pawn_moves(s)), {(1, 0), (0, 1)})
+
+    def test_does_not_step_onto_opponent(self) -> None:
+        s = State(pos={0: (8, 4), 1: (7, 4)})
+        self.assertEqual(set(pawn_moves(s)), {(8, 3), (8, 5)})
+        
