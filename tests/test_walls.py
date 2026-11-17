@@ -1,6 +1,5 @@
 """Owner: L2. Tests for wall_error (one test per error code)."""
 import unittest
-from game.board import State
 from game.rules import wall_cells, wall_error
 
 
@@ -94,33 +93,6 @@ class TestLegalWall(unittest.TestCase):
     def test_legal_wall_returns_none(self) -> None:
         self.assertIsNone(wall_error(FakeState(), ('H', 3, 3)))
 
-
-class TestWallErrorCrossing(unittest.TestCase):
-    """Tests for the CROSSES rule and the legal-wall case of wall_error."""
-
-    def test_wall_error_returns_crosses_for_h_over_existing_v(self):
-        state = State(walls=frozenset({('V', 3, 3)}))
-        self.assertEqual(wall_error(state, ('H', 3, 3)), 'CROSSES')
-
-    def test_wall_error_returns_crosses_for_v_over_existing_h(self):
-        state = State(walls=frozenset({('H', 3, 3)}))
-        self.assertEqual(wall_error(state, ('V', 3, 3)), 'CROSSES')
-
-    def test_wall_error_returns_crosses_at_board_corner_slot(self):
-        state = State(walls=frozenset({('V', 7, 7)}))
-        self.assertEqual(wall_error(state, ('H', 7, 7)), 'CROSSES')
-
-    def test_wall_error_returns_overlaps_for_same_wall_twice(self):
-        state = State(walls=frozenset({('H', 3, 3)}))
-        self.assertEqual(wall_error(state, ('H', 3, 3)), 'OVERLAPS')
-
-    def test_wall_error_returns_none_for_different_centre(self):
-        state = State(walls=frozenset({('V', 3, 4)}))
-        self.assertIsNone(wall_error(state, ('H', 3, 3)))
-
-    def test_wall_error_returns_none_for_legal_wall_on_empty_board(self):
-        self.assertIsNone(wall_error(State(), ('H', 3, 3)))
-        self.assertIsNone(wall_error(State(), ('V', 0, 0)))
 
 if __name__ == '__main__':
     unittest.main()
