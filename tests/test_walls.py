@@ -122,5 +122,37 @@ class TestWallErrorCrossing(unittest.TestCase):
         self.assertIsNone(wall_error(State(), ('H', 3, 3)))
         self.assertIsNone(wall_error(State(), ('V', 0, 0)))
 
+class TestWallErrorTraps(unittest.TestCase):
+    """No-trapping rule of wall_error."""
+
+    def test_wall_that_closes_player_a_in_returns_traps_player_a(self):
+        s = State(walls=frozenset({("H", 7, 3), ("V", 7, 4)}), turn=0)
+        self.assertEqual(wall_error(s, ("V", 7, 2)), "TRAPS_PLAYER_A")
+
+    def test_wall_that_closes_player_b_in_returns_traps_player_b(self):
+        s = State(walls=frozenset({("H", 0, 3), ("V", 0, 4)}), turn=0)
+        self.assertEqual(wall_error(s, ("V", 0, 2)), "TRAPS_PLAYER_B")
+
+    def test_wall_that_leaves_a_path_returns_none(self):
+        s = State(walls=frozenset({("H", 7, 3), ("V", 7, 4)}), turn=0)
+        self.assertIsNone(wall_error(s, ("V", 7, 1)))
+
+    def test_trap_is_checked_for_player_b_when_player_b_moves(self):
+        s = State(walls=frozenset({("H", 0, 3), ("V", 0, 4)}), turn=1)
+        self.assertEqual(wall_error(s, ("V", 0, 2)), "TRAPS_PLAYER_B")
+
+    def test_overlap_is_reported_before_trap(self):
+        s = State(walls=frozenset({("H", 7, 3), ("V", 7, 4), ("V", 7, 2)}), turn=0)
+        self.assertEqual(wall_error(s, ("V", 7, 2)), "OVERLAPS")
+
+    def test_wall_error_does_not_change_the_state(self):
+        walls = frozenset({("H", 7, 3), ("V", 7, 4)})
+        s = State(walls=walls, turn=0)
+        wall_error(s, ("V", 7, 2))
+        self.assertEqual(s.walls, walls)
+        self.assertEqual(s.walls_left, {0: 10, 1: 10})
+        self.assertEqual(s.turn, 0)
+
+
 if __name__ == '__main__':
     unittest.main()
