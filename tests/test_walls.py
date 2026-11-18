@@ -122,5 +122,3 @@ class TestWallErrorCrossing(unittest.TestCase):
         self.assertIsNone(wall_error(State(), ('H', 3, 3)))
         self.assertIsNone(wall_error(State(), ('V', 0, 0)))
 
-if __name__ == '__main__':
-    unittest.main()

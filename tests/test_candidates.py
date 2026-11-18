@@ -39,7 +39,3 @@ class TestWallsNear(unittest.TestCase):
             self.assertIn(orientation, ("H", "V"))
             self.assertIn(row, range(8))
             self.assertIn(col, range(8))
-
-
-if __name__ == "__main__":
-    unittest.main()
