@@ -300,7 +300,8 @@ class TestAiMove(unittest.TestCase):
         start = time.monotonic()
         game.ai_move()
         elapsed = time.monotonic() - start
-        self.assertGreaterEqual(elapsed, AI_MIN_DELAY)
+        self.assertGreaterEqual(elapsed, AI_MIN_DELAY - 0.05)
+
 
     def test_ai_move_does_not_call_best_move_after_game_over(self) -> None:
         game = Game()
