@@ -1,7 +1,9 @@
 """The only thing the GUI talks to (owner: G2). The one file in game/ allowed to import ai/."""
+import time
 from game.board import State, apply
 from game.rules import pawn_moves, wall_error
-from ai.minimax import best_move
+from ai.minimax import best_move, SearchStats
+
 
 AI_MIN_DELAY = 0.8      # seconds
 DEFAULT_DEPTH = 2       # L3 sets the final value on Day 9
@@ -51,7 +53,16 @@ class Game:
     
     def ai_move(self) -> tuple:
         """Search and apply the AI move. Takes at least AI_MIN_DELAY seconds. Returns (move, SearchStats)."""
-        raise NotImplementedError("G2: Day 5")
+        if self.is_over():
+            return None, SearchStats()
+        start = time.monotonic()
+        move, stats = best_move(self.state, DEFAULT_DEPTH)
+        self.state = apply(self.state, move)
+        elapsed = time.monotonic() - start
+        if elapsed < AI_MIN_DELAY:
+            time.sleep(AI_MIN_DELAY - elapsed)
+        return move, stats
+
 
     def is_over(self) -> bool:
         """True when State.winner() is 0 or 1."""
@@ -59,7 +70,19 @@ class Game:
 
     def check_move(self, move) -> tuple:
         """Read-only: would this move be accepted? Returns (bool, str). Never changes the state."""
-        raise NotImplementedError("G2: Day 5")
+        if self.is_over():
+            return False, MOVE_NOT_ALLOWED
+        if isinstance(move, tuple) and move[0] == "wall":
+            code = wall_error(self.state, move[1])
+            if code is None:
+                return True, ""
+            return False, ERROR_MESSAGES.get(code, MOVE_NOT_ALLOWED)
+        if isinstance(move, tuple) and move[0] == "move":
+            if move[1] in pawn_moves(self.state):
+                return True, ""
+            return False, MOVE_NOT_ALLOWED
+        return False, MOVE_NOT_ALLOWED
+
 
 
     def reset(self) -> None:
