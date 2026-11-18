@@ -196,6 +196,3 @@ class TestBestMoveEngineOrdering(unittest.TestCase):
             move, stats = best_move(state, 2, None, True)
             self.assertEqual(move, move_plain)
             self.assertLess(stats.nodes, stats_plain.nodes)
-
-if __name__ == "__main__":
-    unittest.main()
