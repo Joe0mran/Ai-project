@@ -164,14 +164,21 @@ def run(game) -> None:
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 mx, my = event.pos
                 wall = pixel_to_wall(mx, my)
+                move = None
                 if wall is not None:
                     move = ("wall", wall)
-                    print(move)
                 else:
                     cell = pixel_to_cell(mx, my)
                     if cell is not None:
                         move = ("move", cell)
-                        print(move)
+                if move is not None:
+                    accepted, message = game.on_human_move(move)
+                    render(game.state, game.highlights(), message, last_hovered_wall)
+                    if accepted and not game.is_over():
+                        render(game.state, game.highlights(), "AI is thinking...", last_hovered_wall)
+                        game.ai_move()
+                        render(game.state, game.highlights(), "", last_hovered_wall)
+
 
         mx, my = pygame.mouse.get_pos()
         hovered_wall = pixel_to_wall(mx, my)
