@@ -153,6 +153,4 @@ class TestWallErrorTraps(unittest.TestCase):
         self.assertEqual(s.walls_left, {0: 10, 1: 10})
         self.assertEqual(s.turn, 0)
 
-
-if __name__ == '__main__':
-    unittest.main()
+        
