@@ -126,6 +126,3 @@ class TestPathLenFor(unittest.TestCase):
             walls = {("V", 0, 0), ("H", 1, 0)},
         )
         self.assertIsNone(pathfinding.path_len_for(state, 1))
-
-if __name__ == "__main__":
-    unittest.main()
