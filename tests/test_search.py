@@ -142,7 +142,3 @@ class TestSearchRoot(unittest.TestCase):
         move, stats = search_root(ToyState(7), 2, None, True, toy_moves, toy_apply, toy_eval)
         self.assertIsNone(move)
         self.assertEqual(stats.nodes, 1)
-
-
-if __name__ == "__main__":
-    unittest.main()
