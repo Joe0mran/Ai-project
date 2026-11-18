@@ -234,6 +234,31 @@ class TestPawnMoves(unittest.TestCase):
         self.assertEqual(set(pawn_moves(s)), {(1, 0), (0, 1)})
 
     def test_does_not_step_onto_opponent(self) -> None:
-        s = State(pos={0: (8, 4), 1: (7, 4)})
-        self.assertEqual(set(pawn_moves(s)), {(8, 3), (8, 5)})
+        state = State(pos={0: (8, 4), 1: (7, 4)})
+        self.assertEqual(set(pawn_moves(state)), {(6, 4), (8, 3), (8, 5)})
+
         
+class TestStraightJump(unittest.TestCase):
+    def test_jump_up_over_adjacent_opponent(self) -> None:
+        state = State(pos={0: (8, 4), 1: (7, 4)})
+        self.assertEqual(set(pawn_moves(state)), {(6, 4), (8, 3), (8, 5)})
+
+    def test_jump_blocked_by_wall_between_players(self) -> None:
+        state = State(pos={0: (8, 4), 1: (7, 4)}, walls=frozenset({('H', 7, 4)}))
+        self.assertEqual(set(pawn_moves(state)), {(8, 3), (8, 5)})
+
+    def test_jump_blocked_by_wall_behind_opponent(self) -> None:
+        state = State(pos={0: (8, 4), 1: (7, 4)}, walls=frozenset({('H', 6, 4)}))
+        self.assertEqual(set(pawn_moves(state)), {(8, 3), (8, 5)})
+
+    def test_jump_right_over_adjacent_opponent(self) -> None:
+        state = State(pos={0: (4, 4), 1: (4, 5)})
+        self.assertEqual(set(pawn_moves(state)), {(3, 4), (5, 4), (4, 3), (4, 6)})
+
+    def test_no_jump_when_opponent_on_board_edge(self) -> None:
+        state = State(pos={0: (1, 4), 1: (0, 4)})
+        self.assertEqual(set(pawn_moves(state)), {(2, 4), (1, 3), (1, 5)})
+
+    def test_jump_for_player_one(self) -> None:
+        state = State(pos={0: (1, 4), 1: (2, 4)}, turn=1)
+        self.assertEqual(set(pawn_moves(state)), {(0, 4), (3, 4), (2, 3), (2, 5)})
