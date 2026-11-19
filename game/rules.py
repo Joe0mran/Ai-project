@@ -1,6 +1,5 @@
 """Move rules. Shared file: L1 edits the pawn functions, L2 edits the wall functions."""
-from game.board import apply, can_step
-from game.pathfinding import shortest_path, path_len_for
+from game.pathfinding import shortest_path
 from game.board import State, can_step
 
 
