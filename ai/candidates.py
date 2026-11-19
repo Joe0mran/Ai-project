@@ -1,7 +1,7 @@
 
 """Candidate move generation (owner: L4)."""
 
-from game.rules import pawn_moves
+from game.rules import pawn_moves, wall_error
 
 
 def walls_near(cell, radius = 2) -> list:
@@ -27,5 +27,19 @@ def walls_near(cell, radius = 2) -> list:
 
 
 def candidate_moves(state) -> list:
-    """Return pawn moves as Move tuples; wall candidates are not included yet."""
-    return [("move", cell) for cell in pawn_moves(state)]
+    """Return pawn moves and nearby legal wall moves for the current state."""
+    moves = [
+        ("move", cell)
+        for cell in pawn_moves(state)
+    ]
+
+    wall_candidates = set()
+
+    for player in (0, 1):
+        wall_candidates.update(walls_near(state.pos[player]))
+
+    for wall in sorted(wall_candidates):
+        if wall_error(state, wall) is None:
+            moves.append(("wall", wall))
+
+    return moves
