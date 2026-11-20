@@ -6,7 +6,9 @@ import unittest
 import game.controller as controller
 from game.board import State
 from game.controller import Game, AI_MIN_DELAY, ERROR_MESSAGES
-
+import time
+from ai.minimax import SearchStats
+from game.controller import Game, AI_MIN_DELAY, ERROR_MESSAGES, MOVE_NOT_ALLOWED
 
 class FakeState:
     """Stand-in with only winner(), for is_over tests."""
@@ -231,6 +233,78 @@ class TestHighlights(unittest.TestCase):
         self.assertIs(game.state, before)
         self.assertEqual(game.state.turn, 0)
 
+class TestCheckMove(unittest.TestCase):
+    def test_legal_pawn_move_returns_true(self) -> None:
+        game = Game()
+        accepted, msg = game.check_move(('move', (7, 4)))
+        self.assertTrue(accepted)
+        self.assertEqual(msg, "")
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_illegal_pawn_move_returns_false(self) -> None:
+        game = Game()
+        accepted, msg = game.check_move(('move', (6, 4)))
+        self.assertFalse(accepted)
+        self.assertEqual(msg, MOVE_NOT_ALLOWED)
+
+    def test_legal_wall_returns_true(self) -> None:
+        game = Game()
+        accepted, msg = game.check_move(('wall', ('H', 3, 3)))
+        self.assertTrue(accepted)
+        self.assertEqual(msg, "")
+
+    def test_illegal_wall_returns_error_message(self) -> None:
+        game = Game()
+        accepted, msg = game.check_move(('wall', ('H', 8, 8)))
+        self.assertFalse(accepted)
+        self.assertEqual(msg, ERROR_MESSAGES["OUT_OF_RANGE"])
+
+    def test_check_move_does_not_change_state(self) -> None:
+        game = Game()
+        game.check_move(('move', (7, 4)))
+        game.check_move(('wall', ('H', 3, 3)))
+        self.assertEqual(game.state.pos, {0: (8, 4), 1: (0, 4)})
+        self.assertEqual(game.state.turn, 0)
+        self.assertEqual(game.state.walls, frozenset())
+
+    def test_check_move_after_game_over_returns_false(self) -> None:
+        game = Game()
+        game.state = State(pos={0: (0, 4), 1: (8, 4)})
+        accepted, msg = game.check_move(('move', (7, 4)))
+        self.assertFalse(accepted)
+        self.assertEqual(msg, MOVE_NOT_ALLOWED)
+
+
+class TestAiMove(unittest.TestCase):
+    def setUp(self) -> None:
+        self._real_best_move = controller.best_move
+        self.calls = []
+        def fake_best_move(state, depth=2, weights=None, prune=True, time_limit=None) -> tuple:
+            self.calls.append(state)
+            return ('move', (7, 4)), SearchStats(nodes=1, depth=2, seconds=0.0)
+        controller.best_move = fake_best_move
+
+    def tearDown(self) -> None:
+        controller.best_move = self._real_best_move
+
+    def test_ai_move_applies_the_move_and_returns_it(self) -> None:
+        game = Game()
+        move, stats = game.ai_move()
+        self.assertEqual(move, ('move', (7, 4)))
+        self.assertEqual(game.state.pos[0], (7, 4))
+        self.assertEqual(game.state.turn, 1)
+        self.assertEqual(len(self.calls), 1)
+        self.assertIsInstance(stats, SearchStats)
+
+        def test_ai_move_takes_at_least_ai_min_delay(self) -> None:
+            game = Game()
+            start = time.monotonic()
+            game.ai_move()
+            elapsed = time.monotonic() - start
+            self.assertGreaterEqual(elapsed, AI_MIN_DELAY * 0.95)
+
+    def test_ai_move_does_not_call_best_move_after_game_over(self) -> None:
+        game = Game()
+        game.state = State(pos={0: (0, 4), 1: (8, 4)})
+        move, stats = game.ai_move()
+        self.assertEqual(len(self.calls), 0)
+        self.assertIsNone(move)

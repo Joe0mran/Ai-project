@@ -1,6 +1,6 @@
 """Move rules. Shared file: L1 edits the pawn functions, L2 edits the wall functions."""
-from game.board import apply, can_step
-from game.pathfinding import shortest_path, path_len_for
+from game.pathfinding import shortest_path
+from game.board import State, can_step
 
 
 # ---- L1: pawn functions ----
@@ -9,19 +9,40 @@ def pawn_moves(state) -> list:
     r, c = state.pos[state.turn]
     opponent = state.pos[1 - state.turn]
     moves = []
-    for direction, dr, dc in (("up", -1, 0), ("down", 1, 0), ("left", 0, -1), ("right", 0, 1)):
+    directions = (("up", -1, 0), ("down", 1, 0), ("left", 0, -1), ("right", 0, 1))
+    perpendicular = {
+        "up": ("left", "right"),
+        "down": ("left", "right"),
+        "left": ("up", "down"),
+        "right": ("up", "down"),
+    }
+    steps = {name: (dr, dc) for name, dr, dc in directions}
+    for direction, dr, dc in directions:
         if not can_step(state, (r, c), direction):
             continue
-        dest = (r + dr, c + dc)
-        if dest != opponent:
-            moves.append(dest)
+        nr, nc = r + dr, c + dc
+        if (nr, nc) == opponent:
+            if can_step(state, (nr, nc), direction):
+                moves.append((nr + dr, nc + dc))
+            else:
+                for side in perpendicular[direction]:
+                    sdr, sdc = steps[side]
+                    if can_step(state, (nr, nc), side):
+                        moves.append((nr + sdr, nc + sdc))
+        else:
+            moves.append((nr, nc))
     return moves
-
-
 
 def legal_moves(state) -> list:
     """All legal pawn moves and walls as Move tuples (131 at the start)."""
-    raise NotImplementedError("L1: Day 8")
+    moves = [("move", cell) for cell in pawn_moves(state)]
+    for orientation in ("H", "V"):
+        for r in range(8):
+            for c in range(8):
+                wall = (orientation, r, c)
+                if wall_error(state, wall) is None:
+                    moves.append(("wall", wall))
+    return moves
 
 
 # ---- L2: wall functions ----
@@ -58,5 +79,12 @@ def wall_error(state, wall) -> str:
     other_orientation = 'V' if orientation == 'H' else 'H'
     if (other_orientation, r, c) in state.walls:
         return 'CROSSES'
+
+    # Check 5: the wall must not leave either player without a path
+    after = State(pos=state.pos, walls=state.walls | {wall})
+    if shortest_path(after, 0) is None:
+        return 'TRAPS_PLAYER_A'
+    if shortest_path(after, 1) is None:
+        return 'TRAPS_PLAYER_B'
 
     return None
