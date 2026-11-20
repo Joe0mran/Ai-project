@@ -249,7 +249,7 @@ class TestStraightJump(unittest.TestCase):
 
     def test_jump_blocked_by_wall_behind_opponent(self) -> None:
         state = State(pos={0: (8, 4), 1: (7, 4)}, walls=frozenset({('H', 6, 4)}))
-        self.assertEqual(set(pawn_moves(state)), {(8, 3), (8, 5)})
+        self.assertEqual(set(pawn_moves(state)), {(8, 3), (8, 5), (7, 3), (7, 5)})
 
     def test_jump_right_over_adjacent_opponent(self) -> None:
         state = State(pos={0: (4, 4), 1: (4, 5)})
@@ -257,8 +257,38 @@ class TestStraightJump(unittest.TestCase):
 
     def test_no_jump_when_opponent_on_board_edge(self) -> None:
         state = State(pos={0: (1, 4), 1: (0, 4)})
-        self.assertEqual(set(pawn_moves(state)), {(2, 4), (1, 3), (1, 5)})
+        self.assertEqual(set(pawn_moves(state)), {(2, 4), (1, 3), (1, 5), (0, 3), (0, 5)})
 
     def test_jump_for_player_one(self) -> None:
         state = State(pos={0: (1, 4), 1: (2, 4)}, turn=1)
         self.assertEqual(set(pawn_moves(state)), {(0, 4), (3, 4), (2, 3), (2, 5)})
+
+
+class TestDiagonalJump(unittest.TestCase):
+    def test_guide_diagonal_example(self) -> None:
+        state = State(pos={0: (8, 4), 1: (7, 4)}, walls=frozenset({('H', 6, 4)}))
+        self.assertEqual(set(pawn_moves(state)), {(8, 3), (8, 5), (7, 3), (7, 5)})
+
+    def test_straight_jump_still_works(self) -> None:
+        state = State(pos={0: (8, 4), 1: (7, 4)})
+        self.assertEqual(set(pawn_moves(state)), {(6, 4), (8, 3), (8, 5)})
+
+    def test_one_diagonal_blocked_by_wall(self) -> None:
+        state = State(pos={0: (8, 4), 1: (7, 4)}, walls=frozenset({('H', 6, 4), ('V', 6, 3)}))
+        self.assertEqual(set(pawn_moves(state)), {(8, 3), (8, 5), (7, 5)})
+
+    def test_diagonal_horizontal_player_one(self) -> None:
+        state = State(pos={0: (4, 5), 1: (4, 4)}, walls=frozenset({('V', 4, 5)}), turn=1)
+        self.assertEqual(set(pawn_moves(state)), {(3, 4), (5, 4), (4, 3), (3, 5), (5, 5)})
+
+    def test_opponent_on_edge_gives_diagonals(self) -> None:
+        state = State(pos={0: (1, 4), 1: (0, 4)})
+        self.assertEqual(set(pawn_moves(state)), {(2, 4), (1, 3), (1, 5), (0, 3), (0, 5)})
+
+    def test_both_diagonals_blocked(self) -> None:
+        state = State(pos={0: (8, 4), 1: (7, 4)}, walls=frozenset({('H', 6, 4), ('V', 6, 3), ('V', 6, 4)}))
+        self.assertEqual(set(pawn_moves(state)), {(8, 3), (8, 5)})
+
+    def test_no_diagonal_when_no_opponent_adjacent(self) -> None:
+        state = State(pos={0: (8, 4), 1: (0, 4)})
+        self.assertEqual(set(pawn_moves(state)), {(7, 4), (8, 3), (8, 5)})
