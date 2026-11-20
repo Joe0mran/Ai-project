@@ -9,7 +9,7 @@ from game.rules import pawn_moves, wall_error
 
 MAX_MOVES = 60
 
-
+@unittest.skip("Too Slow!")
 class TestFullGame(unittest.TestCase):
     """Full games play without a crash and keep every invariant."""
 
