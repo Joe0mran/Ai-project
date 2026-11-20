@@ -35,7 +35,14 @@ def pawn_moves(state) -> list:
 
 def legal_moves(state) -> list:
     """All legal pawn moves and walls as Move tuples (131 at the start)."""
-    raise NotImplementedError("L1: Day 8")
+    moves = [("move", cell) for cell in pawn_moves(state)]
+    for orientation in ("H", "V"):
+        for r in range(8):
+            for c in range(8):
+                wall = (orientation, r, c)
+                if wall_error(state, wall) is None:
+                    moves.append(("wall", wall))
+    return moves
 
 
 # ---- L2: wall functions ----
