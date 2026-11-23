@@ -18,8 +18,10 @@ class SearchStats:
 def minimax(state, depth, maximizing, successors, evaluate, stats, prune = True, alpha = float("-inf"), beta = float("inf")) -> float:
     """Minimax value of state, with alpha-beta pruning when prune is True."""
     stats.nodes += 1
+    if depth == 0:
+        return evaluate(state)  # a leaf never needs its children
     children = successors(state)
-    if depth == 0 or not children:
+    if not children:
         return evaluate(state)
     if maximizing:
         best = float("-inf")
