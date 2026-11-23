@@ -78,7 +78,11 @@ def render(state, highlights, message, hovered_wall = None) -> None:
             pygame.draw.rect(screen, GRID_COLOR, rect, 1)
 
     # 2. Status bar
-    status_text = message if message else f"Player {getattr(state, 'turn', 0)} to move"
+    winner = state.winner() if hasattr(state, "winner") else None
+    if winner is not None:
+        status_text = f"Player {'A' if winner == 0 else 'B'} wins!"
+    else:
+        status_text = message if message else f"Player {getattr(state, 'turn', 0)} to move"
     status_rect = pygame.Rect(0, WINDOW_HEIGHT - STATUS_BAR_HEIGHT, WINDOW_WIDTH, STATUS_BAR_HEIGHT)
     pygame.draw.rect(screen, STATUS_BG_COLOR, status_rect)
     if not pygame.font.get_init():
