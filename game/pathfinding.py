@@ -1,3 +1,4 @@
+
 from collections import deque
 from game.board import N, GOAL_ROW, can_step
 
@@ -49,6 +50,7 @@ def path_len_for(state, player) -> int:
     if path is None:
         return None
     return len(path) - 1
+
 
 def _reconstruct(parents, end) -> list:
     path = []

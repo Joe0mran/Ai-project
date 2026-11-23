@@ -1,6 +1,8 @@
+import time
 import unittest
 from game import pathfinding
-
+from game.board import State
+from game.pathfinding import shortest_path, path_len_for
 
 class FakeState:
     """Minimal stand-in for State: only pos and walls are needed by BFS."""
@@ -126,3 +128,35 @@ class TestPathLenFor(unittest.TestCase):
             walls = {("V", 0, 0), ("H", 1, 0)},
         )
         self.assertIsNone(pathfinding.path_len_for(state, 1))
+class TestPathfindingSpeed(unittest.TestCase):
+    def mid_game_state(self):
+        walls = frozenset({("H", 4, 3), ("H", 4, 5), ("V", 5, 2), ("H", 2, 4), ("V", 3, 6), ("V", 6, 1), ("H", 6, 2)})
+        return State(pos={0: (5, 4), 1: (3, 4)}, walls=walls, turn=0)
+
+    def test_shortest_path_mid_game_board_has_path_for_both_players(self):
+        s = self.mid_game_state()
+        p0 = shortest_path(s, 0)
+        p1 = shortest_path(s, 1)
+        self.assertIsNotNone(p0)
+        self.assertIsNotNone(p1)
+        self.assertEqual(p0[0], (5, 4))
+        self.assertEqual(p0[-1][0], 0)
+        self.assertEqual(p1[-1][0], 8)
+
+    def test_path_len_for_equals_len_of_path_minus_one(self):
+        s = self.mid_game_state()
+        self.assertEqual(path_len_for(s, 0), len(shortest_path(s, 0)) - 1)
+
+    def test_shortest_path_pawn_already_on_goal_row_returns_single_cell(self):
+        s = State(pos={0: (0, 4), 1: (3, 4)}, turn=0)
+        self.assertEqual(shortest_path(s, 0), [(0, 4)])
+        self.assertEqual(path_len_for(s, 0), 0)
+
+    def test_shortest_path_1000_calls_under_generous_ceiling(self):
+        s = self.mid_game_state()
+        start = time.perf_counter()
+        for _ in range(1000):
+            shortest_path(s, 0)
+        elapsed = time.perf_counter() - start
+        print("\n1000 shortest_path calls: %.4f s (%.3f ms per call)" % (elapsed, elapsed))
+        self.assertLess(elapsed, 2.0)
