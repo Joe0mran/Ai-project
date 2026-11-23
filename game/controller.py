@@ -87,4 +87,4 @@ class Game:
 
     def reset(self) -> None:
         """Start a new game."""
-        raise NotImplementedError("G2: Day 7")
+        self.state = State()
