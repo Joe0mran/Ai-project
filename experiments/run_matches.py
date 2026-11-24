@@ -169,5 +169,151 @@ def run_pruning_experiment():
     print(f"All best moves match: {all_moves_match}")
 
 
+def play_depth_game(depth):
+    """Play one game and measure AI search time."""
+
+    state = State()
+    total_seconds = 0.0
+    ai_moves = 0
+
+    while state.winner() is None:
+
+        if state.turn == 1:
+            # AI plays using the selected depth
+            move, stats = best_move(state, depth=depth)
+
+            if move is None:
+                raise RuntimeError("AI returned no move.")
+
+            total_seconds += stats.seconds
+            ai_moves += 1
+
+        else:
+            # Greedy opponent (same strategy as play_match)
+            path = shortest_path(state, 0)
+
+            if path is None or len(path) < 2:
+                raise RuntimeError("Greedy player has no path.")
+
+            legal_cells = pawn_moves(state)
+            next_cell = path[1]
+
+            if next_cell in legal_cells:
+                move = ("move", next_cell)
+
+            else:
+                alternatives = []
+
+                for cell in legal_cells:
+                    candidate_state = apply(
+                        state, ("move", cell)
+                    )
+
+                    candidate_path = shortest_path(
+                        candidate_state, 0
+                    )
+
+                    if candidate_path is not None:
+                        alternatives.append(
+                            (len(candidate_path), cell)
+                        )
+
+                if not alternatives:
+                    raise RuntimeError("No legal greedy move.")
+
+                _, next_cell = min(alternatives)
+                move = ("move", next_cell)
+
+        state = apply(state, move)
+
+    return state.winner(), total_seconds, ai_moves
+
+
+def run_depth_experiment(games_per_depth=10):
+    """Compare depths 1, 2 and 3 over multiple games."""
+
+    depths = [1, 2, 3]
+    results = []
+
+    for depth in depths:
+
+        wins = 0
+        total_seconds = 0.0
+        total_ai_moves = 0
+
+        print(f"\nTesting depth {depth}...")
+
+        for game in range(games_per_depth):
+
+            winner, seconds, moves = play_depth_game(depth)
+
+            if winner == 1:
+                wins += 1
+
+            total_seconds += seconds
+            total_ai_moves += moves
+
+            print(
+                f"Game {game + 1}: winner={winner}, "
+                f"time={seconds:.4f}s, AI moves={moves}"
+            )
+
+        win_rate = wins / games_per_depth * 100
+
+        avg_time = (
+            total_seconds / total_ai_moves
+            if total_ai_moves else 0
+        )
+
+        results.append({
+            "depth": depth,
+            "games": games_per_depth,
+            "wins": wins,
+            "win_rate": win_rate,
+            "ai_moves": total_ai_moves,
+            "total_seconds": total_seconds,
+            "avg_time": avg_time,
+        })
+
+    # Print results
+    print("\nDEPTH EXPERIMENT RESULTS")
+    print("-" * 75)
+
+    for r in results:
+        print(
+            f"Depth {r['depth']}: "
+            f"Wins={r['wins']}/{r['games']}, "
+            f"Win rate={r['win_rate']:.1f}%, "
+            f"AI moves={r['ai_moves']}, "
+            f"Average time/move={r['avg_time']:.6f}s"
+        )
+
+    # Append results to experiments.md
+    report = [
+        "",
+        "## Depth Experiment",
+        "",
+        f"Games per depth: {games_per_depth}",
+        "",
+        "| Depth | Games | AI Wins | Win Rate | AI Moves | Total Time (s) | Avg Time/Move (s) |",
+        "|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+
+    for r in results:
+        report.append(
+            f"| {r['depth']} | {r['games']} "
+            f"| {r['wins']} | {r['win_rate']:.1f}% "
+            f"| {r['ai_moves']} | {r['total_seconds']:.4f} "
+            f"| {r['avg_time']:.6f} |"
+        )
+
+    with open("docs/experiments.md", "a", encoding="utf-8") as f:
+        f.write("\n".join(report) + "\n")
+
+    print("\nResults saved to docs/experiments.md")
+
+    return results
+
+
 if __name__ == "__main__":
     run_pruning_experiment()

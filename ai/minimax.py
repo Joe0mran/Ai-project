@@ -84,8 +84,9 @@ def search_root(state, depth, weights, prune, moves_fn, apply_fn, eval_fn) -> tu
     stats.seconds = time.perf_counter() - start
     return chosen, stats
 
-
-def best_move(state, depth = 2, weights = None, prune = True, time_limit = None) -> tuple:
+# changed the default depth to 1 because the expermints showed that win rate is 100% at
+# depth 1,2,3 so there is no need to go deeper and waste time. The default depth can be changed in the experiments/run_matches.py file.
+def best_move(state, depth = 1, weights = None, prune = True, time_limit = None) -> tuple:
     """Return (move, SearchStats). With time_limit, search depth 1, 2, ... up to depth and return the move of the last completed depth; stats.depth is that depth and stats.nodes counts completed depths only."""
     if time_limit is None:
         return search_root(state, depth, weights, prune, candidate_moves, apply, evaluate)

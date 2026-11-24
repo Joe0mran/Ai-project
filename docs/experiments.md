@@ -33,3 +33,13 @@
 
 - All best moves match: YES
 - Compare the node counts and execution times to evaluate pruning.
+
+## Depth Experiment
+
+Games per depth: 10
+
+| Depth | Games | AI Wins | Win Rate | AI Moves | Total Time (s) | Avg Time/Move (s) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 10 | 10 | 100.0% | 70 | 0.1467 | 0.002095 |
+| 2 | 10 | 10 | 100.0% | 70 | 9.7281 | 0.138972 |
+| 3 | 10 | 10 | 100.0% | 70 | 35.2931 | 0.504187 |
