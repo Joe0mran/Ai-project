@@ -3,6 +3,7 @@ import unittest
 from game.board import State, apply
 from game.pathfinding import shortest_path
 from game.rules import wall_error
+from game.controller import Game
 
 
 def blocked_edges(wall) -> frozenset:
@@ -30,6 +31,11 @@ class TestWallErrorOutOfRange(unittest.TestCase):
     def test_boundary_slots_are_legal(self):
         for wall in (('H', 0, 0), ('H', 7, 7), ('V', 0, 0), ('V', 7, 7)):
             self.assertIsNone(wall_error(State(), wall))
+    def test_wall_error_float_coordinate_is_out_of_range(self):
+        self.assertEqual(wall_error(State(), ('H', 1.5, 2)), 'OUT_OF_RANGE')
+
+    def test_wall_error_string_coordinate_is_out_of_range(self):
+        self.assertEqual(wall_error(State(), ('H', 'a', 2)), 'OUT_OF_RANGE')
 
 
 class TestWallErrorNoWallsLeft(unittest.TestCase):
@@ -94,6 +100,14 @@ class TestWallErrorCrosses(unittest.TestCase):
 
 
 class TestWallErrorTraps(unittest.TestCase):
+    def test_pawns_do_not_count_as_blockers(self):
+        state = State(pos={0: (8, 4), 1: (7, 4)}, turn=0)
+        self.assertIsNone(wall_error(state, ('H', 6, 4)))
+
+    def test_player_a_is_reported_before_player_b(self):
+        state = State(pos={0: (8, 0), 1: (0, 0)},
+                      walls=frozenset({('H', 7, 0), ('H', 0, 0), ('V', 0, 1)}), turn=0)
+        self.assertEqual(wall_error(state, ('V', 7, 1)), 'TRAPS_PLAYER_A')
     def test_wall_that_traps_player_a(self):
         state = State(pos={0: (8, 0), 1: (0, 4)}, walls=frozenset({('H', 7, 0)}), turn=0)
         self.assertEqual(wall_error(state, ('V', 7, 1)), 'TRAPS_PLAYER_A')
@@ -163,6 +177,52 @@ class TestWallErrorRandomGames(unittest.TestCase):
                 step = shortest_path(state, state.turn)[1]
                 if step != state.pos[1 - state.turn]:
                     state = apply(state, ('move', step))
+
+MESSAGES = {
+    'OUT_OF_RANGE': "Walls must be placed inside the board.",
+    'OVERLAPS': "That wall overlaps another wall.",
+    'CROSSES': "That wall crosses another wall.",
+    'NO_WALLS_LEFT': "You have no walls left.",
+    'TRAPS_PLAYER_A': "That wall would completely block player A.",
+    'TRAPS_PLAYER_B': "That wall would completely block player B.",
+}
+
+
+class TestMessagesOnScreen(unittest.TestCase):
+    """Contract section 7: Game.check_move returns the exact GUI text."""
+
+    def check(self, state, wall, code):
+        game = Game()
+        game.state = state
+        accepted, message = game.check_move(('wall', wall))
+        self.assertFalse(accepted)
+        self.assertEqual(message, MESSAGES[code])
+
+    def test_message_out_of_range(self):
+        self.check(State(), ('H', 8, 0), 'OUT_OF_RANGE')
+
+    def test_message_overlaps(self):
+        self.check(State(walls=frozenset({('H', 3, 3)})), ('H', 3, 3), 'OVERLAPS')
+
+    def test_message_crosses(self):
+        self.check(State(walls=frozenset({('V', 3, 3)})), ('H', 3, 3), 'CROSSES')
+
+    def test_message_no_walls_left(self):
+        self.check(State(walls_left={0: 0, 1: 10}), ('H', 3, 3), 'NO_WALLS_LEFT')
+
+    def test_message_traps_player_a(self):
+        state = State(pos={0: (8, 0), 1: (0, 4)}, walls=frozenset({('H', 7, 0)}), turn=0)
+        self.check(state, ('V', 7, 1), 'TRAPS_PLAYER_A')
+
+    def test_message_traps_player_b(self):
+        state = State(pos={0: (8, 4), 1: (0, 0)}, walls=frozenset({('H', 0, 0)}), turn=0)
+        self.check(state, ('V', 0, 1), 'TRAPS_PLAYER_B')
+
+    def test_check_move_never_changes_state(self):
+        game = Game()
+        before = game.state
+        game.check_move(('wall', ('H', 3, 3)))
+        self.assertIs(game.state, before)
 
 if __name__ == '__main__':
     unittest.main()

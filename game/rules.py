@@ -37,13 +37,16 @@ def wall_cells(wall) -> tuple:
         return ((r, c), (r, c + 1))
     return ((r, c), (r + 1, c))
 
-
 def wall_error(state, wall) -> str:
     """Return the first error code for this wall, or None if the wall is legal."""
     if not isinstance(wall, tuple) or len(wall) != 3:
         return 'OUT_OF_RANGE'
     orientation, r, c = wall
-    if orientation not in ('H', 'V') or not (0 <= r <= 7) or not (0 <= c <= 7):
+    if orientation not in ('H', 'V'):
+        return 'OUT_OF_RANGE'
+    if not isinstance(r, int) or not isinstance(c, int):
+        return 'OUT_OF_RANGE'
+    if not (0 <= r <= 7) or not (0 <= c <= 7):
         return 'OUT_OF_RANGE'
     if state.walls_left[state.turn] == 0:
         return 'NO_WALLS_LEFT'
