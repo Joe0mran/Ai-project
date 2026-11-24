@@ -86,5 +86,35 @@ def search_root(state, depth, weights, prune, moves_fn, apply_fn, eval_fn) -> tu
 
 
 def best_move(state, depth = 2, weights = None, prune = True, time_limit = None) -> tuple:
-    """Return (move, SearchStats). Moves are ordered when prune is True. time_limit is not used yet (Day 7)."""
-    return search_root(state, depth, weights, prune, candidate_moves, apply, evaluate)
+    """Return (move, SearchStats). With time_limit, search depth 1, 2, ... up to depth and return the move of the last completed depth; stats.depth is that depth and stats.nodes counts completed depths only."""
+    if time_limit is None:
+        return search_root(state, depth, weights, prune, candidate_moves, apply, evaluate)
+    start = time.perf_counter()
+    deadline = start + time_limit
+    can_stop = [False]  # depth 1 always finishes, so there is always a move to return
+
+    def check():
+        if can_stop[0] and time.perf_counter() > deadline:
+            raise TimeoutError  # abort the unfinished depth
+
+    def moves_fn(s):
+        check()
+        return candidate_moves(s)
+
+    def eval_fn(s, player, w = None):
+        check()
+        return evaluate(s, player, w)
+
+    chosen = None
+    done_depth = 0
+    total_nodes = 0
+    for d in range(1, max(depth, 1) + 1):
+        can_stop[0] = d > 1
+        try:
+            move, stats = search_root(state, d, weights, prune, moves_fn, apply, eval_fn)
+        except TimeoutError:
+            break  # keep the move from the last completed depth
+        chosen = move
+        done_depth = d
+        total_nodes += stats.nodes
+    return chosen, SearchStats(nodes = total_nodes, depth = done_depth, seconds = time.perf_counter() - start)
