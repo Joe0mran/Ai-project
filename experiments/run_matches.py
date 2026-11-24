@@ -4,6 +4,7 @@ Each person adds their own functions only, so merges never conflict."""
 
 from ai.minimax import best_move
 from game.board import State, apply
+from pathlib import Path
 from game.pathfinding import shortest_path
 from game.rules import pawn_moves
 
@@ -82,3 +83,91 @@ def play_match(n) -> float:
             ai_wins += 1
 
     return ai_wins / n
+
+
+def run_pruning_experiment():
+    """Compare minimax with and without alpha-beta pruning."""
+
+    positions = {
+        "P1": State(pos={0: (8, 4), 1: (0, 4)}, turn=1),
+        "P2": State(pos={0: (8, 2), 1: (1, 6)}, turn=1),
+        "P3": State(pos={0: (7, 1), 1: (2, 7)}, turn=1),
+        "P4": State(pos={0: (6, 6), 1: (3, 2)}, turn=1),
+        "P5": State(pos={0: (5, 4), 1: (4, 5)}, turn=1),
+    }
+
+    depths = [1, 2, 3]
+
+    rows = []
+    all_moves_match = True
+
+    for position_name, state in positions.items():
+
+        for depth in depths:
+
+            # Run without Alpha-Beta Pruning
+            move_off, stats_off = best_move(
+                state, depth, None, False
+            )
+
+            # Run with Alpha-Beta Pruning
+            move_on, stats_on = best_move(
+                state, depth, None, True
+            )
+
+            same_move = move_off == move_on
+
+            if not same_move:
+                all_moves_match = False
+
+            rows.append(
+                f"| {position_name} | {depth} "
+                f"| {stats_off.nodes} | {stats_off.seconds:.6f} "
+                f"| {move_off} "
+                f"| {stats_on.nodes} | {stats_on.seconds:.6f} "
+                f"| {move_on} | {'YES' if same_move else 'NO'} |"
+            )
+
+            print(
+                f"{position_name}, depth {depth}: "
+                f"OFF={stats_off.nodes} nodes, "
+                f"ON={stats_on.nodes} nodes, "
+                f"same move={same_move}"
+            )
+
+    # Create the Markdown report
+    report = [
+        "# Alpha-Beta Pruning Experiment",
+        "",
+        "## Experiment setup",
+        "",
+        "- Algorithm: Minimax",
+        "- Comparison: Alpha-Beta Pruning ON vs OFF",
+        "- Positions: 5",
+        "- Search depths: 1, 2, 3",
+        "- Total comparisons: 15",
+        "- Root player: Player 1 (AI)",
+        "",
+        "## Results",
+        "",
+        "| Position | Depth | Nodes OFF | Seconds OFF | Best Move OFF | Nodes ON | Seconds ON | Best Move ON | Same Move |",
+        "|---|---:|---:|---:|---|---:|---:|---|---|",
+        *rows,
+        "",
+        "## Conclusion",
+        "",
+        f"- All best moves match: {'YES' if all_moves_match else 'NO'}",
+        "- Compare the node counts and execution times to evaluate pruning.",
+    ]
+
+    output_path = Path("docs/experiments.md")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text("\n".join(report) + "\n", encoding="utf-8")
+
+    print("\nExperiment completed.")
+    print(f"Results saved to: {output_path}")
+    print(f"All best moves match: {all_moves_match}")
+
+
+if __name__ == "__main__":
+    run_pruning_experiment()
