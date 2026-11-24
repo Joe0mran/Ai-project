@@ -164,6 +164,5 @@ class TestWallErrorRandomGames(unittest.TestCase):
                 if step != state.pos[1 - state.turn]:
                     state = apply(state, ('move', step))
 
-
 if __name__ == '__main__':
     unittest.main()
