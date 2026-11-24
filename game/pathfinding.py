@@ -1,3 +1,4 @@
+
 from collections import deque
 from functools import lru_cache
 from game.board import N, GOAL_ROW, can_step  # noqa: F401  (tests swap pathfinding.can_step; BFS uses the equivalent edge set below)
@@ -71,6 +72,7 @@ def path_len_for(state, player) -> int:
     if path is None:
         return None
     return len(path) - 1
+
 
 def _reconstruct(parents, end) -> list:
     path = []
