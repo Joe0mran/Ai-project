@@ -8,22 +8,26 @@ from game.pathfinding import shortest_path
 from game.rules import pawn_moves
 
 
-def play_match(n) -> float:
-    """Play n games of AI versus greedy and return the AI win rate."""
+def play_match(n, weights = None, alternate_start = False) -> float:
+    """Play n AI-versus-greedy games and return the AI win rate."""
 
     if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
         raise ValueError("n must be a positive integer.")
 
     ai_wins = 0
 
-    for _ in range(n):
-        state = State()
+    for game_index in range(n):
+        if alternate_start:
+            # Balance first-move advantage across the games in an experiment.
+            state = State(turn = game_index % 2)
+        else:
+            state = State()
 
         while state.winner() is None:
 
             if state.turn == 1:
                 # Player 1 is the AI and uses Minimax.
-                move, _ = best_move(state)
+                move, _ = best_move(state, weights = weights)
 
                 if move is None:
                     raise RuntimeError(
@@ -82,3 +86,55 @@ def play_match(n) -> float:
             ai_wins += 1
 
     return ai_wins / n
+
+
+def run_weight_sweep() -> dict:
+    """Run three 10-game AI-versus-greedy experiments with different weights."""
+
+    games_per_set = 10
+    weight_sets = (
+        (
+            "Balanced (default)",
+            {
+                "path_diff": 10,
+                "walls_diff": 1,
+                "wall_advantage": 0.0,
+            },
+        ),
+        (
+            "Path-focused",
+            {
+                "path_diff": 20,
+                "walls_diff": 1,
+                "wall_advantage": 0.0,
+            },
+        ),
+        (
+            "Wall-focused",
+            {
+                "path_diff": 10,
+                "walls_diff": 2,
+                "wall_advantage": 2.0,
+            },
+        ),
+    )
+
+    results = {}
+
+    for name, weights in weight_sets:
+        win_rate = play_match(
+            games_per_set,
+            weights = weights,
+            alternate_start = True,
+        )
+        ai_wins = round(win_rate * games_per_set)
+
+        results[name] = {
+            "weights": weights.copy(),
+            "games": games_per_set,
+            "ai_wins": ai_wins,
+            "greedy_wins": games_per_set - ai_wins,
+            "win_rate": win_rate,
+        }
+
+    return results

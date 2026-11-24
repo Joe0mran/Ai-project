@@ -124,3 +124,38 @@ Therefore:
 - Calling `evaluate(state, player)` preserves the v1 score.
 - Calling `evaluate(state, player, {"wall_advantage": 0})` also preserves the v1 score.
 - Enabling a non-zero `wall_advantage` weight allows the v2 feature to affect the score.
+
+## 8. Weight Sweep Results
+
+The weight sweep compares three configurations over 10 games each (30 games total)
+against the Greedy Opponent. Player 1 is always the Minimax AI and Player 0 is
+always Greedy. The starting player alternates between the two players, giving
+each side five games as the first mover.
+
+Run it from the project root with:
+
+```bash
+python -c "from experiments.run_matches import run_weight_sweep; print(run_weight_sweep())"
+```
+
+### Tested weight sets
+
+| Configuration | `path_diff` | `walls_diff` | `wall_advantage` |
+|---|---:|---:|---:|
+| Balanced (default) | 10 | 1 | 0.0 |
+| Path-focused | 20 | 1 | 0.0 |
+| Wall-focused | 10 | 2 | 2.0 |
+
+### Results
+
+| Configuration | Games | AI Wins | Greedy Wins | AI Win Rate |
+|---|---:|---:|---:|---:|
+| Balanced (default) | 10 | 10 | 0 | 100% |
+| Path-focused | 10 | 10 | 0 | 100% |
+| Wall-focused | 10 | 10 | 0 | 100% |
+
+All 30 matches were completed by `run_weight_sweep()`. The AI won all 10
+matches in each configuration. Since the three configurations achieved the
+same win rate against this Greedy Opponent, this experiment does not identify
+a single best configuration by win rate alone. The default weights are
+therefore left unchanged.
