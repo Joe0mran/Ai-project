@@ -78,7 +78,11 @@ def render(state, highlights, message, hovered_wall = None) -> None:
             pygame.draw.rect(screen, GRID_COLOR, rect, 1)
 
     # 2. Status bar
-    status_text = message if message else f"Player {getattr(state, 'turn', 0)} to move"
+    winner = state.winner() if hasattr(state, "winner") else None
+    if winner is not None:
+        status_text = f"Player {'A' if winner == 0 else 'B'} wins!"
+    else:
+        status_text = message if message else f"Player {getattr(state, 'turn', 0)} to move"
     status_rect = pygame.Rect(0, WINDOW_HEIGHT - STATUS_BAR_HEIGHT, WINDOW_WIDTH, STATUS_BAR_HEIGHT)
     pygame.draw.rect(screen, STATUS_BG_COLOR, status_rect)
     if not pygame.font.get_init():
@@ -164,14 +168,21 @@ def run(game) -> None:
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 mx, my = event.pos
                 wall = pixel_to_wall(mx, my)
+                move = None
                 if wall is not None:
                     move = ("wall", wall)
-                    print(move)
                 else:
                     cell = pixel_to_cell(mx, my)
                     if cell is not None:
                         move = ("move", cell)
-                        print(move)
+                if move is not None:
+                    accepted, message = game.on_human_move(move)
+                    render(game.state, game.highlights(), message, last_hovered_wall)
+                    if accepted and not game.is_over():
+                        render(game.state, game.highlights(), "AI is thinking...", last_hovered_wall)
+                        game.ai_move()
+                        render(game.state, game.highlights(), "", last_hovered_wall)
+
 
         mx, my = pygame.mouse.get_pos()
         hovered_wall = pixel_to_wall(mx, my)
