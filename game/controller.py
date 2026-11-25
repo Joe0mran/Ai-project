@@ -6,7 +6,7 @@ from ai.minimax import best_move, SearchStats
 
 
 AI_MIN_DELAY = 0.8      # seconds
-DEFAULT_DEPTH = 2       # L3 sets the final value on Day 9
+DEFAULT_DEPTH = 1       # L3 sets the final value on Day 9,,, Done by L3 :)
 
 # Error code -> text shown by the GUI (contract section 7).
 ERROR_MESSAGES = {

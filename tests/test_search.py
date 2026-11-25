@@ -1,6 +1,8 @@
 """Owner: L3. Tests for minimax, alpha-beta and best_move."""
 import unittest
 import time
+import random
+from ai.candidates import candidate_moves
 from game.board import State, apply
 from game.rules import pawn_moves, wall_error
 from ai.minimax import SearchStats, minimax, run_minimax, best_move, search_root
@@ -185,7 +187,7 @@ class TestBestMoveContract(unittest.TestCase):
     def test_signature_matches_contract(self):
         self.assertEqual(best_move.__code__.co_argcount, 5)
         self.assertEqual(best_move.__code__.co_varnames[:5], ("state", "depth", "weights", "prune", "time_limit"))
-        self.assertEqual(best_move.__defaults__, (2, None, True, None))
+        self.assertEqual(best_move.__defaults__, (1, None, True, None))
 
 
 def engine_ready():
@@ -266,3 +268,47 @@ class TestBestMoveTimeLimit(unittest.TestCase):
         move, stats = best_move(state, 3, None, True, 0.0)
         self.assertTrue(is_legal(state, move))
         self.assertEqual(stats.depth, 1)
+
+
+@unittest.skipUnless(engine_ready(), "L1 pawn_moves is not implemented yet")
+class TestRandomLegalMoves(unittest.TestCase):
+
+    def test_ai_returns_legal_move_on_30_random_positions(self):
+
+        rng = random.Random(20)  # fixed seed for reproducibility
+        state = State()
+        tested = 0
+
+        while tested < 30:
+
+            # Restart if the game has ended
+            if state.winner() is not None:
+                state = State()
+                continue
+
+            # Test the AI whenever it is player 1's turn
+            if state.turn == 1:
+
+                move, stats = best_move(state, depth=1)
+
+                self.assertIsNotNone(
+                    move,
+                    f"AI returned None at position {tested + 1}"
+                )
+
+                self.assertTrue(
+                    is_legal(state, move),
+                    f"Illegal move at position {tested + 1}: {move}"
+                )
+
+                tested += 1
+
+            # Make a random legal move to generate another position
+            moves = candidate_moves(state)
+
+            self.assertTrue(len(moves) > 0)
+
+            random_move = rng.choice(moves)
+            state = apply(state, random_move)
+
+        self.assertEqual(tested, 30)
