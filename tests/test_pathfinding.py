@@ -3,6 +3,7 @@ import unittest
 from game import pathfinding
 from game.board import State
 from game.pathfinding import shortest_path, path_len_for
+from game.rules import wall_error
 
 class FakeState:
     """Minimal stand-in for State: only pos and walls are needed by BFS."""
@@ -160,3 +161,23 @@ class TestPathfindingSpeed(unittest.TestCase):
         elapsed = time.perf_counter() - start
         print("\n1000 shortest_path calls: %.4f s (%.3f ms per call)" % (elapsed, elapsed))
         self.assertLess(elapsed, 2.0)
+class TestReportExample(unittest.TestCase):
+    """The blocked-wall picture in the report."""
+
+    def test_first_wall_lengthens_the_path_to_ten(self):
+        s = State(pos={0: (8, 0), 1: (0, 4)}, walls=frozenset({('H', 7, 0)}), turn=0)
+        self.assertEqual(path_len_for(s, 0), 10)
+
+    def test_second_wall_is_rejected_as_trapping_player_a(self):
+        s = State(pos={0: (8, 0), 1: (0, 4)}, walls=frozenset({('H', 7, 0)}), turn=0)
+        self.assertEqual(wall_error(s, ('V', 7, 1)), 'TRAPS_PLAYER_A')
+
+    def test_both_walls_together_leave_no_path(self):
+        s = State(pos={0: (8, 0), 1: (0, 4)},
+                  walls=frozenset({('H', 7, 0), ('V', 7, 1)}), turn=0)
+        self.assertIsNone(shortest_path(s, 0))
+        self.assertIsNone(path_len_for(s, 0))
+
+    def test_first_wall_alone_is_legal(self):
+        s = State(pos={0: (8, 0), 1: (0, 4)}, turn=0)
+        self.assertIsNone(wall_error(s, ('H', 7, 0)))
