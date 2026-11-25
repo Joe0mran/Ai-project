@@ -31,7 +31,7 @@ class Game:
 
     def on_human_move(self, move) -> tuple:
         """Validate and apply the human move only. Returns (True, "") or (False, message). Never starts the AI."""
-        if self.is_over():
+        if self.is_over() or self.state.turn != 0:
             return False, MOVE_NOT_ALLOWED
         if isinstance(move, tuple) and move[0] == "move":
             dest = move[1]
@@ -48,21 +48,22 @@ class Game:
         return False, MOVE_NOT_ALLOWED
 
     def highlights(self) -> list:
-        """"Return legal pawn destinations for the human player.""" 
+        """Return legal pawn destinations for the human player."""
         return pawn_moves(self.state)
-    
+
     def ai_move(self) -> tuple:
         """Search and apply the AI move. Takes at least AI_MIN_DELAY seconds. Returns (move, SearchStats)."""
-        if self.is_over():
+        if self.is_over() or self.state.turn != 1:
             return None, SearchStats()
         start = time.monotonic()
         move, stats = best_move(self.state, DEFAULT_DEPTH)
-        self.state = apply(self.state, move)
-        elapsed = time.monotonic() - start
-        if elapsed < AI_MIN_DELAY:
-            time.sleep(AI_MIN_DELAY - elapsed)
+        if move is not None:
+            self.state = apply(self.state, move)
+        remaining = AI_MIN_DELAY - (time.monotonic() - start)
+        while remaining > 0:  # sleep() can wake up slightly early on some systems, so check the clock again
+            time.sleep(remaining)
+            remaining = AI_MIN_DELAY - (time.monotonic() - start)
         return move, stats
-
 
     def is_over(self) -> bool:
         """True when State.winner() is 0 or 1."""
@@ -70,7 +71,7 @@ class Game:
 
     def check_move(self, move) -> tuple:
         """Read-only: would this move be accepted? Returns (bool, str). Never changes the state."""
-        if self.is_over():
+        if self.is_over() or self.state.turn != 0:
             return False, MOVE_NOT_ALLOWED
         if isinstance(move, tuple) and move[0] == "wall":
             code = wall_error(self.state, move[1])
@@ -82,8 +83,6 @@ class Game:
                 return True, ""
             return False, MOVE_NOT_ALLOWED
         return False, MOVE_NOT_ALLOWED
-
-
 
     def reset(self) -> None:
         """Start a new game."""
