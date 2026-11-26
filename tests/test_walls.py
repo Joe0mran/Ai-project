@@ -130,8 +130,6 @@ class TestWallErrorPurity(unittest.TestCase):
         after = (dict(state.pos), state.walls, dict(state.walls_left), state.turn)
         self.assertEqual(before, after)
 
-<<<<<<<<< Temporary merge branch 1
-
 class TestWallErrorRandomGames(unittest.TestCase):
     def check_wall(self, state, wall, error):
         """Compare wall_error with an independent geometric check."""
