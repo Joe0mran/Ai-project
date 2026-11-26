@@ -3,7 +3,20 @@ import unittest
 
 import ui.gui
 from game.board import N, State
-from ui.gui import CELL, MARGIN, WINDOW_HEIGHT, WINDOW_WIDTH, cell_to_pixel, pixel_to_cell, pixel_to_wall, render, run
+from ui.gui import (
+    BACKGROUND,
+    CELL,
+    HIGHLIGHT_COLOR,
+    MARGIN,
+    WINDOW_HEIGHT,
+    WINDOW_WIDTH,
+    cell_to_pixel,
+    human_highlights,
+    pixel_to_cell,
+    pixel_to_wall,
+    render,
+    run,
+)
 
 
 class TestGuiWindow(unittest.TestCase):
@@ -103,3 +116,75 @@ class TestRenderHeadless(unittest.TestCase):
         state = State()
         render(state, [], "", hovered_wall = ("H", 0, 0))
         render(state, [], "")
+
+
+class FakeController:
+    def __init__(self, state, cells, over = False):
+        self.state = state
+        self._cells = cells
+        self._over = over
+        self.calls = 0
+
+    def highlights(self) -> list:
+        self.calls += 1
+        return list(self._cells)
+
+    def is_over(self) -> bool:
+        return self._over
+
+
+class TestHighlights(unittest.TestCase):
+    def test_human_highlights_calls_controller_on_human_turn(self) -> None:
+        game = FakeController(State(turn = 0), [(7, 4), (8, 3), (8, 5)])
+        self.assertEqual(set(human_highlights(game)), {(7, 4), (8, 3), (8, 5)})
+        self.assertEqual(game.calls, 1)
+
+    def test_human_highlights_empty_on_ai_turn(self) -> None:
+        game = FakeController(State(turn = 1), [(1, 4), (0, 3), (0, 5)])
+        self.assertEqual(human_highlights(game), [])
+        self.assertEqual(game.calls, 0)
+
+    def test_human_highlights_empty_when_game_is_over(self) -> None:
+        game = FakeController(State(turn = 0), [(7, 4)], over = True)
+        self.assertEqual(human_highlights(game), [])
+        self.assertEqual(game.calls, 0)
+
+    def test_human_highlights_empty_for_plain_state(self) -> None:
+        self.assertEqual(human_highlights(State()), [])
+
+
+class TestRenderHighlights(unittest.TestCase):
+    def test_highlight_color_is_light(self) -> None:
+        self.assertGreater(sum(HIGHLIGHT_COLOR), sum(BACKGROUND))
+        self.assertGreater(sum(HIGHLIGHT_COLOR), 450)
+
+    def test_render_draws_highlights_with_three_arg_signature(self) -> None:
+        surface = ui.gui.pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
+        real_get_surface = ui.gui.pygame.display.get_surface
+        real_flip = ui.gui.pygame.display.flip
+        ui.gui.pygame.display.get_surface = lambda: surface
+        ui.gui.pygame.display.flip = lambda: None
+        try:
+            state = State()
+            render(state, [(7, 4), (8, 3), (8, 5)], "")
+        finally:
+            ui.gui.pygame.display.get_surface = real_get_surface
+            ui.gui.pygame.display.flip = real_flip
+
+        for cell in ((7, 4), (8, 3), (8, 5)):
+            self.assertEqual(surface.get_at(cell_to_pixel(*cell))[:3], HIGHLIGHT_COLOR)
+        self.assertEqual(surface.get_at(cell_to_pixel(0, 0))[:3], BACKGROUND)
+        self.assertEqual(surface.get_at(cell_to_pixel(6, 4))[:3], BACKGROUND)
+
+    def test_render_ignores_out_of_bounds_highlights(self) -> None:
+        surface = ui.gui.pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
+        real_get_surface = ui.gui.pygame.display.get_surface
+        real_flip = ui.gui.pygame.display.flip
+        ui.gui.pygame.display.get_surface = lambda: surface
+        ui.gui.pygame.display.flip = lambda: None
+        try:
+            render(State(), [(-1, 0), (9, 9)], "")
+        finally:
+            ui.gui.pygame.display.get_surface = real_get_surface
+            ui.gui.pygame.display.flip = real_flip
+        self.assertEqual(surface.get_at(cell_to_pixel(0, 0))[:3], BACKGROUND)

@@ -10,6 +10,7 @@ BOARD_SIZE = 9
 # Colors
 BACKGROUND = (30, 30, 30)
 GRID_COLOR = (70, 70, 70)
+HIGHLIGHT_COLOR = (160, 210, 255)
 PAWN_A_COLOR = (70, 130, 240)
 PAWN_B_COLOR = (230, 75, 75)
 WALL_COLOR = (210, 140, 40)
@@ -64,6 +65,18 @@ def pixel_to_wall(x, y) -> tuple:
     return None
 
 
+def human_highlights(game) -> list:
+    """Legal pawn destinations from the controller when it is the human's turn."""
+    if not hasattr(game, "highlights"):
+        return []
+    if hasattr(game, "is_over") and game.is_over():
+        return []
+    state = getattr(game, "state", None)
+    if state is not None and getattr(state, "turn", 0) != 0:
+        return []
+    return list(game.highlights())
+
+
 def render(state, highlights, message, hovered_wall = None) -> None:
     """Draw the board, pawns, walls, highlights and the status message."""
     screen = pygame.display.get_surface()
@@ -71,18 +84,31 @@ def render(state, highlights, message, hovered_wall = None) -> None:
         return
     screen.fill(BACKGROUND)
 
-    # 1. Grid
+    # 1. Legal pawn destination highlights
+    for cell in highlights or []:
+        r, c = cell
+        if 0 <= r < BOARD_SIZE and 0 <= c < BOARD_SIZE:
+            highlight_rect = pygame.Rect(
+                MARGIN + c * CELL + 4,
+                MARGIN + r * CELL + 4,
+                CELL - 8,
+                CELL - 8,
+            )
+            pygame.draw.rect(screen, HIGHLIGHT_COLOR, highlight_rect)
+
+    # 2. Grid
     for r in range(BOARD_SIZE):
         for c in range(BOARD_SIZE):
             rect = pygame.Rect(MARGIN + c * CELL, MARGIN + r * CELL, CELL, CELL)
             pygame.draw.rect(screen, GRID_COLOR, rect, 1)
 
-    # 2. Status bar
+    # 3. Status bar
     winner = state.winner() if hasattr(state, "winner") else None
     if winner is not None:
         status_text = f"Player {'A' if winner == 0 else 'B'} wins!"
     else:
-        status_text = message if message else f"Player {getattr(state, 'turn', 0)} to move"
+        turn = getattr(state, "turn", 0)
+        status_text = message if message else f"Player {'A' if turn == 0 else 'B'} to move"
     status_rect = pygame.Rect(0, WINDOW_HEIGHT - STATUS_BAR_HEIGHT, WINDOW_WIDTH, STATUS_BAR_HEIGHT)
     pygame.draw.rect(screen, STATUS_BG_COLOR, status_rect)
     if not pygame.font.get_init():
@@ -91,7 +117,7 @@ def render(state, highlights, message, hovered_wall = None) -> None:
     text_surf = font.render(status_text, True, STATUS_TEXT_COLOR)
     screen.blit(text_surf, (16, WINDOW_HEIGHT - STATUS_BAR_HEIGHT + (STATUS_BAR_HEIGHT - text_surf.get_height()) // 2))
 
-    # 3. Walls
+    # 4. Walls
     walls_to_draw = []
     if hasattr(state, "walls"):
         walls_to_draw = list(state.walls)
@@ -118,7 +144,7 @@ def render(state, highlights, message, hovered_wall = None) -> None:
             )
         pygame.draw.rect(screen, WALL_COLOR, wall_rect)
 
-    # 4. Hovered wall preview
+    # 5. Hovered wall preview
     if hovered_wall is not None:
         ori, r, c = hovered_wall
         if ori == "H":
@@ -137,7 +163,7 @@ def render(state, highlights, message, hovered_wall = None) -> None:
             )
         pygame.draw.rect(screen, WALL_PREVIEW_COLOR, preview_rect)
 
-    # 5. Pawns
+    # 6. Pawns
     pos_map = None
     if hasattr(state, "pos"):
         pos_map = state.pos
@@ -155,43 +181,43 @@ def render(state, highlights, message, hovered_wall = None) -> None:
 def run(game) -> None:
     """The GUI loop. main_gui.py builds Game() and calls run(game)."""
     pygame.init()
-    screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+    pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
     pygame.display.set_caption("Quoridor")
     clock = pygame.time.Clock()
     running = True
-    last_hovered_wall = None
+    message = ""
 
     while running:
+        mx, my = pygame.mouse.get_pos()
+        hovered_wall = pixel_to_wall(mx, my)
+
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                mx, my = event.pos
-                wall = pixel_to_wall(mx, my)
+                if hasattr(game, "is_over") and game.is_over():
+                    continue
+                ex, ey = event.pos
+                wall = pixel_to_wall(ex, ey)
                 move = None
                 if wall is not None:
                     move = ("wall", wall)
                 else:
-                    cell = pixel_to_cell(mx, my)
+                    cell = pixel_to_cell(ex, ey)
                     if cell is not None:
                         move = ("move", cell)
-                if move is not None:
+                if move is not None and hasattr(game, "on_human_move"):
                     accepted, message = game.on_human_move(move)
-                    render(game.state, game.highlights(), message, last_hovered_wall)
+                    render(game.state, human_highlights(game), message, hovered_wall)
                     if accepted and not game.is_over():
-                        render(game.state, game.highlights(), "AI is thinking...", last_hovered_wall)
+                        render(game.state, [], "AI is thinking...", hovered_wall)
+                        pygame.event.pump()
                         game.ai_move()
-                        render(game.state, game.highlights(), "", last_hovered_wall)
-
-
-        mx, my = pygame.mouse.get_pos()
-        hovered_wall = pixel_to_wall(mx, my)
-        if hovered_wall != last_hovered_wall:
-            last_hovered_wall = hovered_wall
-            if hovered_wall is not None:
-                print(("wall", hovered_wall))
+                        pygame.event.clear()
+                        message = ""
+                        render(game.state, human_highlights(game), message, hovered_wall)
 
         state = getattr(game, "state", game)
-        render(state, [], "", hovered_wall = hovered_wall)
+        render(state, human_highlights(game), message, hovered_wall = hovered_wall)
         clock.tick(30)
     pygame.quit()
