@@ -8,6 +8,9 @@ from ui.gui import (
     CELL,
     HIGHLIGHT_COLOR,
     MARGIN,
+    THINKING_BG_COLOR,
+    WALL_PREVIEW_ILLEGAL_COLOR,
+    WALL_PREVIEW_LEGAL_COLOR,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
     cell_to_pixel,
@@ -16,6 +19,7 @@ from ui.gui import (
     pixel_to_wall,
     render,
     run,
+    wall_preview,
 )
 
 
@@ -119,11 +123,13 @@ class TestRenderHeadless(unittest.TestCase):
 
 
 class FakeController:
-    def __init__(self, state, cells, over = False):
+    def __init__(self, state, cells, over = False, check_ok = True):
         self.state = state
         self._cells = cells
         self._over = over
+        self._check_ok = check_ok
         self.calls = 0
+        self.checked_moves = []
 
     def highlights(self) -> list:
         self.calls += 1
@@ -131,6 +137,24 @@ class FakeController:
 
     def is_over(self) -> bool:
         return self._over
+
+    def check_move(self, move) -> tuple:
+        self.checked_moves.append(move)
+        return (self._check_ok, "" if self._check_ok else "That wall overlaps another wall.")
+
+
+def render_to_surface(state, highlights, message, hovered_wall = None) -> object:
+    surface = ui.gui.pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
+    real_get_surface = ui.gui.pygame.display.get_surface
+    real_flip = ui.gui.pygame.display.flip
+    ui.gui.pygame.display.get_surface = lambda: surface
+    ui.gui.pygame.display.flip = lambda: None
+    try:
+        render(state, highlights, message, hovered_wall)
+    finally:
+        ui.gui.pygame.display.get_surface = real_get_surface
+        ui.gui.pygame.display.flip = real_flip
+    return surface
 
 
 class TestHighlights(unittest.TestCase):
@@ -177,14 +201,40 @@ class TestRenderHighlights(unittest.TestCase):
         self.assertEqual(surface.get_at(cell_to_pixel(6, 4))[:3], BACKGROUND)
 
     def test_render_ignores_out_of_bounds_highlights(self) -> None:
-        surface = ui.gui.pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
-        real_get_surface = ui.gui.pygame.display.get_surface
-        real_flip = ui.gui.pygame.display.flip
-        ui.gui.pygame.display.get_surface = lambda: surface
-        ui.gui.pygame.display.flip = lambda: None
-        try:
-            render(State(), [(-1, 0), (9, 9)], "")
-        finally:
-            ui.gui.pygame.display.get_surface = real_get_surface
-            ui.gui.pygame.display.flip = real_flip
+        surface = render_to_surface(State(), [(-1, 0), (9, 9)], "")
         self.assertEqual(surface.get_at(cell_to_pixel(0, 0))[:3], BACKGROUND)
+
+
+class TestWallPreview(unittest.TestCase):
+    def test_wall_preview_uses_check_move_for_legal_wall(self) -> None:
+        game = FakeController(State(turn = 0), [], check_ok = True)
+        self.assertEqual(wall_preview(game, ("H", 2, 2)), (("H", 2, 2), True))
+        self.assertEqual(game.checked_moves, [("wall", ("H", 2, 2))])
+
+    def test_wall_preview_uses_check_move_for_illegal_wall(self) -> None:
+        game = FakeController(State(turn = 0), [], check_ok = False)
+        self.assertEqual(wall_preview(game, ("H", 2, 2)), (("H", 2, 2), False))
+        self.assertEqual(game.checked_moves, [("wall", ("H", 2, 2))])
+
+    def test_wall_preview_none_when_no_wall_or_not_human_turn(self) -> None:
+        self.assertIsNone(wall_preview(FakeController(State(turn = 0), []), None))
+        self.assertIsNone(wall_preview(FakeController(State(turn = 1), []), ("H", 2, 2)))
+        self.assertIsNone(wall_preview(FakeController(State(turn = 0), [], over = True), ("H", 2, 2)))
+
+    def test_render_draws_legal_preview_in_green(self) -> None:
+        surface = render_to_surface(State(), [], "", hovered_wall = (("H", 2, 2), True))
+        self.assertEqual(surface.get_at((2 * CELL + 20, 3 * CELL))[:3], WALL_PREVIEW_LEGAL_COLOR)
+
+    def test_render_draws_illegal_preview_in_red(self) -> None:
+        surface = render_to_surface(State(), [], "", hovered_wall = (("H", 2, 2), False))
+        self.assertEqual(surface.get_at((2 * CELL + 20, 3 * CELL))[:3], WALL_PREVIEW_ILLEGAL_COLOR)
+
+
+class TestThinkingBanner(unittest.TestCase):
+    def test_render_draws_thinking_banner_when_ai_moves(self) -> None:
+        surface = render_to_surface(State(turn = 1), [], "AI is thinking...")
+        self.assertEqual(surface.get_at((4, WINDOW_HEIGHT - 4))[:3], THINKING_BG_COLOR)
+
+    def test_render_draws_default_bar_when_not_thinking(self) -> None:
+        surface = render_to_surface(State(turn = 0), [], "")
+        self.assertNotEqual(surface.get_at((4, WINDOW_HEIGHT - 4))[:3], THINKING_BG_COLOR)

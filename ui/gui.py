@@ -14,8 +14,10 @@ HIGHLIGHT_COLOR = (160, 210, 255)
 PAWN_A_COLOR = (70, 130, 240)
 PAWN_B_COLOR = (230, 75, 75)
 WALL_COLOR = (210, 140, 40)
-WALL_PREVIEW_COLOR = (240, 200, 100)
+WALL_PREVIEW_LEGAL_COLOR = (80, 200, 120)
+WALL_PREVIEW_ILLEGAL_COLOR = (220, 70, 70)
 STATUS_BG_COLOR = (20, 20, 20)
+THINKING_BG_COLOR = (45, 75, 130)
 STATUS_TEXT_COLOR = (240, 240, 240)
 
 # Dimensions
@@ -77,6 +79,21 @@ def human_highlights(game) -> list:
     return list(game.highlights())
 
 
+def wall_preview(game, wall) -> tuple:
+    """Return (wall, is_legal) via game.check_move, or None when no preview should show."""
+    if wall is None:
+        return None
+    if hasattr(game, "is_over") and game.is_over():
+        return None
+    state = getattr(game, "state", None)
+    if state is not None and getattr(state, "turn", 0) != 0:
+        return None
+    if hasattr(game, "check_move"):
+        accepted, _ = game.check_move(("wall", wall))
+        return (wall, accepted)
+    return (wall, True)
+
+
 def render(state, highlights, message, hovered_wall = None) -> None:
     """Draw the board, pawns, walls, highlights and the status message."""
     screen = pygame.display.get_surface()
@@ -102,20 +119,24 @@ def render(state, highlights, message, hovered_wall = None) -> None:
             rect = pygame.Rect(MARGIN + c * CELL, MARGIN + r * CELL, CELL, CELL)
             pygame.draw.rect(screen, GRID_COLOR, rect, 1)
 
-    # 3. Status bar
+    # 3. Status bar and 'AI is thinking...' banner
     winner = state.winner() if hasattr(state, "winner") else None
+    is_thinking = winner is None and message == "AI is thinking..."
     if winner is not None:
         status_text = f"Player {'A' if winner == 0 else 'B'} wins!"
     else:
         turn = getattr(state, "turn", 0)
         status_text = message if message else f"Player {'A' if turn == 0 else 'B'} to move"
     status_rect = pygame.Rect(0, WINDOW_HEIGHT - STATUS_BAR_HEIGHT, WINDOW_WIDTH, STATUS_BAR_HEIGHT)
-    pygame.draw.rect(screen, STATUS_BG_COLOR, status_rect)
+    bar_color = THINKING_BG_COLOR if is_thinking else STATUS_BG_COLOR
+    pygame.draw.rect(screen, bar_color, status_rect)
     if not pygame.font.get_init():
         pygame.font.init()
     font = pygame.font.Font(None, 22)
     text_surf = font.render(status_text, True, STATUS_TEXT_COLOR)
-    screen.blit(text_surf, (16, WINDOW_HEIGHT - STATUS_BAR_HEIGHT + (STATUS_BAR_HEIGHT - text_surf.get_height()) // 2))
+    text_x = (WINDOW_WIDTH - text_surf.get_width()) // 2 if is_thinking else 16
+    text_y = WINDOW_HEIGHT - STATUS_BAR_HEIGHT + (STATUS_BAR_HEIGHT - text_surf.get_height()) // 2
+    screen.blit(text_surf, (text_x, text_y))
 
     # 4. Walls
     walls_to_draw = []
@@ -144,9 +165,15 @@ def render(state, highlights, message, hovered_wall = None) -> None:
             )
         pygame.draw.rect(screen, WALL_COLOR, wall_rect)
 
-    # 5. Hovered wall preview
+    # 5. Hovered wall preview (green when legal, red when illegal)
     if hovered_wall is not None:
-        ori, r, c = hovered_wall
+        if len(hovered_wall) == 2:
+            wall, is_legal = hovered_wall
+            preview_color = WALL_PREVIEW_LEGAL_COLOR if is_legal else WALL_PREVIEW_ILLEGAL_COLOR
+        else:
+            wall = hovered_wall
+            preview_color = WALL_PREVIEW_LEGAL_COLOR
+        ori, r, c = wall
         if ori == "H":
             preview_rect = pygame.Rect(
                 MARGIN + c * CELL,
@@ -161,7 +188,7 @@ def render(state, highlights, message, hovered_wall = None) -> None:
                 WALL_THICKNESS,
                 2 * CELL,
             )
-        pygame.draw.rect(screen, WALL_PREVIEW_COLOR, preview_rect)
+        pygame.draw.rect(screen, preview_color, preview_rect)
 
     # 6. Pawns
     pos_map = None
@@ -208,16 +235,19 @@ def run(game) -> None:
                         move = ("move", cell)
                 if move is not None and hasattr(game, "on_human_move"):
                     accepted, message = game.on_human_move(move)
-                    render(game.state, human_highlights(game), message, hovered_wall)
+                    render(game.state, human_highlights(game), message, wall_preview(game, hovered_wall))
+                    pygame.event.pump()
                     if accepted and not game.is_over():
-                        render(game.state, [], "AI is thinking...", hovered_wall)
+                        render(game.state, [], "AI is thinking...", None)
                         pygame.event.pump()
                         game.ai_move()
                         pygame.event.clear()
                         message = ""
-                        render(game.state, human_highlights(game), message, hovered_wall)
+                        mx, my = pygame.mouse.get_pos()
+                        hovered_wall = pixel_to_wall(mx, my)
+                        render(game.state, human_highlights(game), message, wall_preview(game, hovered_wall))
 
         state = getattr(game, "state", game)
-        render(state, human_highlights(game), message, hovered_wall = hovered_wall)
+        render(state, human_highlights(game), message, hovered_wall = wall_preview(game, hovered_wall))
         clock.tick(30)
     pygame.quit()
