@@ -408,6 +408,7 @@ Rules: the map lists the most a file may import; drop any name the file does not
 ## 6. Test conventions
 
 - Framework: `unittest`. One test file per owner (section 7). File names `tests/test_<topic>.py`.
+- Never include an `if __name__ == "__main__":` block in a test file. Tests run only with `python -m unittest discover tests` from the project root (or `python -m unittest tests.<module>` for a single file).
 - One `unittest.TestCase` class per function or topic, for example `class TestCanStep(unittest.TestCase)`.
 - Test method names describe the behaviour: `test_wall_error_returns_overlaps_for_same_wall_twice`.
 - Use exact values from section 3. Compare sets for move lists. Use `State(...)` keyword arguments to build positions.
