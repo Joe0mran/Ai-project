@@ -6,14 +6,21 @@ from game.board import N, State
 from ui.gui import (
     BACKGROUND,
     CELL,
+    ERROR_BG_COLOR,
+    GAME_OVER_BG_COLOR,
     HIGHLIGHT_COLOR,
     MARGIN,
+    PAWN_A_COLOR,
+    PAWN_B_COLOR,
     THINKING_BG_COLOR,
     WALL_PREVIEW_ILLEGAL_COLOR,
     WALL_PREVIEW_LEGAL_COLOR,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
+    can_accept_input,
     cell_to_pixel,
+    click_to_move,
+    handle_restart,
     human_highlights,
     pixel_to_cell,
     pixel_to_wall,
@@ -130,6 +137,7 @@ class FakeController:
         self._check_ok = check_ok
         self.calls = 0
         self.checked_moves = []
+        self.resets = 0
 
     def highlights(self) -> list:
         self.calls += 1
@@ -141,6 +149,11 @@ class FakeController:
     def check_move(self, move) -> tuple:
         self.checked_moves.append(move)
         return (self._check_ok, "" if self._check_ok else "That wall overlaps another wall.")
+
+    def reset(self) -> None:
+        self.resets += 1
+        self.state = State()
+        self._over = False
 
 
 def render_to_surface(state, highlights, message, hovered_wall = None) -> object:
@@ -238,3 +251,65 @@ class TestThinkingBanner(unittest.TestCase):
     def test_render_draws_default_bar_when_not_thinking(self) -> None:
         surface = render_to_surface(State(turn = 0), [], "")
         self.assertNotEqual(surface.get_at((4, WINDOW_HEIGHT - 4))[:3], THINKING_BG_COLOR)
+
+
+class TestErrorBanner(unittest.TestCase):
+    def test_render_draws_error_banner_for_error_message(self) -> None:
+        surface = render_to_surface(State(turn = 0), [], "That wall overlaps another wall.")
+        self.assertEqual(surface.get_at((4, WINDOW_HEIGHT - 4))[:3], ERROR_BG_COLOR)
+
+    def test_render_does_not_draw_error_banner_when_empty_or_thinking(self) -> None:
+        empty_surface = render_to_surface(State(turn = 0), [], "")
+        thinking_surface = render_to_surface(State(turn = 1), [], "AI is thinking...")
+        self.assertNotEqual(empty_surface.get_at((4, WINDOW_HEIGHT - 4))[:3], ERROR_BG_COLOR)
+        self.assertNotEqual(thinking_surface.get_at((4, WINDOW_HEIGHT - 4))[:3], ERROR_BG_COLOR)
+
+
+class TestGameOverScreen(unittest.TestCase):
+    def test_render_draws_game_over_overlay_for_player_a_win(self) -> None:
+        win_state = State(pos = {0: (0, 4), 1: (5, 4)})
+        surface = render_to_surface(win_state, [], "")
+        box_x = (WINDOW_WIDTH - 420) // 2
+        box_y = (WINDOW_HEIGHT - 130) // 2
+        self.assertEqual(surface.get_at((box_x, box_y))[:3], PAWN_A_COLOR)
+        self.assertEqual(surface.get_at((box_x + 10, box_y + 10))[:3], GAME_OVER_BG_COLOR)
+
+    def test_render_draws_game_over_overlay_for_player_b_win(self) -> None:
+        win_state = State(pos = {0: (4, 4), 1: (8, 4)})
+        surface = render_to_surface(win_state, [], "")
+        box_x = (WINDOW_WIDTH - 420) // 2
+        box_y = (WINDOW_HEIGHT - 130) // 2
+        self.assertEqual(surface.get_at((box_x, box_y))[:3], PAWN_B_COLOR)
+        self.assertEqual(surface.get_at((box_x + 10, box_y + 10))[:3], GAME_OVER_BG_COLOR)
+
+    def test_handle_restart_resets_on_r_key(self) -> None:
+        game = FakeController(State(pos = {0: (0, 4), 1: (5, 4)}), [], over = True)
+        self.assertTrue(handle_restart(game, ui.gui.pygame.K_r))
+        self.assertEqual(game.resets, 1)
+        self.assertFalse(game.is_over())
+
+    def test_handle_restart_ignores_other_keys_and_thinking(self) -> None:
+        game = FakeController(State(), [])
+        self.assertFalse(handle_restart(game, ui.gui.pygame.K_SPACE))
+        self.assertFalse(handle_restart(game, ui.gui.pygame.K_r, ai_thinking = True))
+        self.assertEqual(game.resets, 0)
+
+
+class TestInputGuard(unittest.TestCase):
+    def test_can_accept_input_true_on_active_human_turn(self) -> None:
+        game = FakeController(State(turn = 0), [])
+        self.assertTrue(can_accept_input(game, ai_thinking = False))
+
+    def test_can_accept_input_ignores_clicks_while_ai_thinking(self) -> None:
+        game = FakeController(State(turn = 0), [])
+        self.assertFalse(can_accept_input(game, ai_thinking = True))
+        self.assertFalse(can_accept_input(FakeController(State(turn = 1), []), ai_thinking = False))
+
+    def test_can_accept_input_false_when_game_is_over(self) -> None:
+        game = FakeController(State(turn = 0), [], over = True)
+        self.assertFalse(can_accept_input(game, ai_thinking = False))
+
+    def test_click_to_move_maps_cell_wall_and_outside(self) -> None:
+        self.assertEqual(click_to_move((40, 40)), ("move", (0, 0)))
+        self.assertEqual(click_to_move((100, 80)), ("wall", ("H", 0, 0)))
+        self.assertIsNone(click_to_move((-5, 40)))
