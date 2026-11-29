@@ -56,7 +56,8 @@ def run_minimax(state, depth, successors, evaluate, prune = True) -> tuple:
 def search_root(state, depth, weights, prune, moves_fn, apply_fn, eval_fn) -> tuple:
     """Root of the search with the move generator, apply and evaluate passed in. Children are ordered when prune is True. Returns (move, SearchStats); move is None if there is nothing to play."""
     me = state.turn  # the root player maximises, the opponent minimises
-    search_depth = max(depth, 1)  # ensures depth is at least 1
+    # search_depth = max(depth, 1)  # ensures depth is at least 1
+    search_depth = depth  # ensures depth is at least 1
     stats = SearchStats(depth = search_depth)
     start = time.perf_counter()
 
