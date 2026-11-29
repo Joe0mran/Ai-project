@@ -29,7 +29,7 @@ from game.rules import legal_moves
 # whole file at a different depth (0, 1, 2, 3, 4, 5).
 # NOTE: depth 0 only works if you temporarily remove the max(depth, 1)
 # clamp in ai/minimax.py (search_root). Otherwise depth 0 runs as depth 1.
-DEPTH = 1
+DEPTH = 2
 
 
 
