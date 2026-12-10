@@ -16,7 +16,7 @@ Weakness labels (from the recorded games):
   depth2-long-grind-repetition: depth-2 AI lost a long (>= 60 move) grinding game.
 
 Run from the project root:  py -m unittest tests.test_ai_stress_depth -v
-Set DEPTH at the top of this file to run all 50 tests at that depth.
+Each test runs at the depth its game was recorded at (see the _ai1/_ai2 suffix).
 """
 
 import unittest
@@ -25,11 +25,10 @@ from ai.minimax import best_move
 from game.board import State, apply
 from game.rules import legal_moves
 
-# Set the depth for ALL 50 tests here. Change this one line to run the
-# whole file at a different depth (0, 1, 2, 3, 4, 5).
-# NOTE: depth 0 only works if you temporarily remove the max(depth, 1)
-# clamp in ai/minimax.py (search_root). Otherwise depth 0 runs as depth 1.
-DEPTH = 2
+# Each test replays a game recorded against our AI at a specific depth (the
+# "_ai1" / "_ai2" suffix in its name), so each test uses that recorded depth.
+# Changing the depth makes the AI play differently and the scripted moves
+# become illegal, so do not change it unless you re-record the games.
 
 
 
@@ -70,7 +69,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_02_F1_02_full_ai1(self) -> None:
@@ -90,7 +89,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_03_F1_03_full_ai1(self) -> None:
@@ -121,7 +120,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 6)),
         ("move", (0, 6)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_04_F1_04_full_ai1(self) -> None:
@@ -139,7 +138,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_05_F1_05_full_ai1(self) -> None:
@@ -170,7 +169,7 @@ class TestAIStress(unittest.TestCase):
         ("wall", ("H", 1, 4)),
         ("move", (0, 5)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_06_F1_06_full_ai1(self) -> None:
@@ -190,7 +189,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_07_F1_07_full_ai1(self) -> None:
@@ -213,7 +212,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 6)),
         ("move", (0, 6)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_08_F1_08_full_ai1(self) -> None:
@@ -233,7 +232,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_09_F1_09_full_ai1(self) -> None:
@@ -266,7 +265,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_10_F1_10_full_ai1(self) -> None:
@@ -286,7 +285,7 @@ class TestAIStress(unittest.TestCase):
         ("wall", ("H", 1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_11_F1_11_full_ai1(self) -> None:
@@ -304,7 +303,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_12_F1_12_full_ai1(self) -> None:
@@ -326,7 +325,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 6)),
         ("move", (0, 6)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_13_F1_13_full_ai1(self) -> None:
@@ -349,7 +348,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 2)),
         ("move", (0, 1)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_14_F1_16_full_ai1(self) -> None:
@@ -367,7 +366,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_15_F1_17_full_ai1(self) -> None:
@@ -390,7 +389,7 @@ class TestAIStress(unittest.TestCase):
         ("wall", ("H", 0, 4)),
         ("move", (0, 2)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_16_F1_18_full_ai1(self) -> None:
@@ -411,7 +410,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 5)),
         ("move", (0, 5)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_17_F1_20_full_ai1(self) -> None:
@@ -430,7 +429,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_18_F1_22_full_ai1(self) -> None:
@@ -448,7 +447,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_19_F1_24_full_ai1(self) -> None:
@@ -467,7 +466,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_20_F1_26_full_ai1(self) -> None:
@@ -488,7 +487,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_21_F1_27_full_ai1(self) -> None:
@@ -517,7 +516,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 6)),
         ("move", (0, 6)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_22_F1_29_full_ai1(self) -> None:
@@ -548,7 +547,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 8)),
         ("move", (0, 8)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_23_F1_30_full_ai1(self) -> None:
@@ -568,7 +567,7 @@ class TestAIStress(unittest.TestCase):
         ("wall", ("H", 0, 7)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_24_F1_32_full_ai1(self) -> None:
@@ -598,7 +597,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 8)),
         ("move", (0, 8)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_25_F1_33_full_ai1(self) -> None:
@@ -628,7 +627,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 2)),
         ("move", (0, 2)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_26_F1_36_full_ai1(self) -> None:
@@ -647,7 +646,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_27_F2_01_full_ai2(self) -> None:
@@ -674,7 +673,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 0)),
         ("move", (0, 0)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_28_F2_02_full_ai2(self) -> None:
@@ -704,7 +703,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 1)),
         ("move", (0, 1)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_29_F2_03_full_ai2(self) -> None:
@@ -734,7 +733,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 0)),
         ("move", (0, 0)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_30_F2_04_full_ai2(self) -> None:
@@ -771,7 +770,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 7)),
         ("move", (0, 7)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_31_F2_05_full_ai2(self) -> None:
@@ -821,7 +820,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 1)),
         ("move", (0, 1)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_32_F2_07_full_ai2(self) -> None:
@@ -867,7 +866,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_33_F2_08_full_ai2(self) -> None:
@@ -905,7 +904,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 8)),
         ("move", (0, 8)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_34_S01_mid4_ai1(self) -> None:
@@ -936,7 +935,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 8)),
         ("move", (0, 8)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_35_S02_mid4_ai2(self) -> None:
@@ -980,7 +979,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 1)),
         ("move", (0, 1)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_36_S03_mid8_ai1(self) -> None:
@@ -1008,7 +1007,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 2)),
         ("move", (0, 2)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_37_S04_mid8_ai2(self) -> None:
@@ -1067,7 +1066,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 2)),
         ("move", (0, 2)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_38_S05_mid12_ai1(self) -> None:
@@ -1098,7 +1097,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 1)),
         ("move", (0, 1)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_39_S06_mid12_ai2(self) -> None:
@@ -1131,7 +1130,7 @@ class TestAIStress(unittest.TestCase):
         ("wall", ("H", 0, 5)),
         ("move", (0, 1)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_40_S07_mid16_ai1(self) -> None:
@@ -1162,7 +1161,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 2)),
         ("move", (0, 2)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_41_S08_mid16_ai2(self) -> None:
@@ -1197,7 +1196,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 0)),
         ("move", (0, 0)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_42_S09_mid20_ai1(self) -> None:
@@ -1233,7 +1232,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 3)),
         ("move", (0, 3)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_43_S10_mid20_ai2(self) -> None:
@@ -1270,7 +1269,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 0)),
         ("move", (0, 0)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_44_S11_mid4_ai1(self) -> None:
@@ -1301,7 +1300,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 6)),
         ("move", (0, 6)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_45_S12_mid4_ai2(self) -> None:
@@ -1349,7 +1348,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 4)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_46_S13_mid8_ai1(self) -> None:
@@ -1373,7 +1372,7 @@ class TestAIStress(unittest.TestCase):
         ("wall", ("H", 1, 3)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_47_S14_mid8_ai2(self) -> None:
@@ -1410,7 +1409,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 7)),
         ("move", (0, 7)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_48_S16_mid12_ai2(self) -> None:
@@ -1458,7 +1457,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 7)),
         ("move", (0, 7)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_49_S17_mid16_ai1(self) -> None:
@@ -1487,7 +1486,7 @@ class TestAIStress(unittest.TestCase):
         ("wall", ("H", 2, 1)),
         ("move", (0, 4)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 1)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
     def test_50_S18_mid16_ai2(self) -> None:
@@ -1535,7 +1534,7 @@ class TestAIStress(unittest.TestCase):
         ("move", (1, 8)),
         ("move", (0, 8)),
     ]
-        winner = play_stress(setup, opp_moves, DEPTH)
+        winner = play_stress(setup, opp_moves, 2)
         self.assertEqual(winner, 0, "expected the MCTS opponent to defeat our AI")
 
 
