@@ -159,3 +159,56 @@ matches in each configuration. Since the three configurations achieved the
 same win rate against this Greedy Opponent, this experiment does not identify
 a single best configuration by win rate alone. The default weights are
 therefore left unchanged.
+
+## 9. Day 9: Selected Default Weights
+
+### Selection
+
+The Day 8 sweep tested three configurations against the Greedy Opponent. All
+three configurations achieved the same result in that run (10 wins out of 10,
+100%). Therefore, the experiment does not show that Path-focused or Wall-focused
+weights outperform the balanced configuration.
+
+The selected defaults are the **Balanced** configuration as a conservative
+tie-break: it preserves the established v1 weighting and keeps the optional
+`wall_advantage` feature disabled unless a later experiment demonstrates a
+benefit. These are the selected defaults in `ai/heuristic.py`:
+
+| Weight | Selected Default |
+|---|---:|
+| `path_diff` | 10 |
+| `walls_diff` | 1 |
+| `wall_advantage` | 0.0 |
+
+The numerical defaults already matched this configuration, so the code change
+records the selection without changing the evaluation behavior.
+
+### Search-depth review dependency
+
+The Day 8 results above were collected with the then-current Minimax default
+depth of 2. During review of L3's `feature/L3-timelimit` branch, the same
+weight-sweep function was run against its proposed Minimax default depth of 1.
+That run returned 5 AI wins out of 10 for each configuration (50% each). The
+three configurations remained tied, but the overall win rate changed with the
+search depth.
+
+Before treating the selected weights as final, L3 and G2 should align the depth
+used by experiments and the GUI. In the reviewed L3 branch, `best_move()`
+defaults to depth 1, while `Game.ai_move()` explicitly passes
+`game.controller.DEFAULT_DEPTH`, which is still 2. Re-run the sweep after that
+depth decision is integrated so the documented comparison matches the runtime
+configuration.
+
+### Manual gameplay checks
+
+Three hand-played GUI games are required to observe whether the AI behaves
+strangely outside the scripted Greedy experiment. These must be played locally
+with `python main_gui.py`; they have not been performed in this environment,
+so no observations are claimed yet. Record the actual results below after
+playing the three games.
+
+| Game | Winner | AI behavior observed | Strange behavior / notes |
+|---|---|---|---|
+| 1 | Pending | Pending manual play | Pending manual play |
+| 2 | Pending | Pending manual play | Pending manual play |
+| 3 | Pending | Pending manual play | Pending manual play |
