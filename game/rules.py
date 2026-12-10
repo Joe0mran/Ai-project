@@ -1,6 +1,6 @@
 """Move rules. Shared file: L1 edits the pawn functions, L2 edits the wall functions."""
 from game.pathfinding import shortest_path
-from game.board import State, can_step
+from game.board import State, apply, can_step
 
 
 # ---- L1: pawn functions ----
@@ -53,38 +53,33 @@ def wall_cells(wall) -> tuple:
         return ((r, c), (r, c + 1))
     return ((r, c), (r + 1, c))
 
-
 def wall_error(state, wall) -> str:
-    """Return the first error code for the wall, or None if no error is found."""
-    orientation, r, c = wall
-
-    # Check 1: the wall must be inside the board
-    if orientation not in ('H', 'V') or r < 0 or r > 7 or c < 0 or c > 7:
+    """Return the first error code for this wall, or None if the wall is legal."""
+    if not isinstance(wall, tuple) or len(wall) != 3:
         return 'OUT_OF_RANGE'
-
-    # Check 2: the player to move must have walls left
+    orientation, r, c = wall
+    if orientation not in ('H', 'V'):
+        return 'OUT_OF_RANGE'
+    if not isinstance(r, int) or not isinstance(c, int):
+        return 'OUT_OF_RANGE'
+    if not (0 <= r <= 7) or not (0 <= c <= 7):
+        return 'OUT_OF_RANGE'
     if state.walls_left[state.turn] == 0:
         return 'NO_WALLS_LEFT'
-
-    # Check 3: no wall of the same orientation in the same or a neighbouring slot
     if orientation == 'H':
-        same_line = [('H', r, c - 1), ('H', r, c), ('H', r, c + 1)]
+        same_orientation = (('H', r, c - 1), ('H', r, c), ('H', r, c + 1))
+        other = ('V', r, c)
     else:
-        same_line = [('V', r - 1, c), ('V', r, c), ('V', r + 1, c)]
-    for other in same_line:
-        if other in state.walls:
+        same_orientation = (('V', r - 1, c), ('V', r, c), ('V', r + 1, c))
+        other = ('H', r, c)
+    for placed in same_orientation:
+        if placed in state.walls:
             return 'OVERLAPS'
-
-    # Check 4: no wall of the other orientation with the same centre
-    other_orientation = 'V' if orientation == 'H' else 'H'
-    if (other_orientation, r, c) in state.walls:
+    if other in state.walls:
         return 'CROSSES'
-
-    # Check 5: the wall must not leave either player without a path
-    after = State(pos=state.pos, walls=state.walls | {wall})
+    after = apply(state, ('wall', wall))
     if shortest_path(after, 0) is None:
         return 'TRAPS_PLAYER_A'
     if shortest_path(after, 1) is None:
         return 'TRAPS_PLAYER_B'
-
     return None
