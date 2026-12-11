@@ -1,4 +1,3 @@
-
 """Experiments. L3 owns the pruning and depth experiments, L4 owns the greedy opponent and weight sweep.
 Each person adds their own functions only, so merges never conflict."""
 
@@ -139,6 +138,167 @@ def run_weight_sweep() -> dict:
         }
 
     return results
+
+
+def play_heuristic_comparison_game(weights, starting_player = 0) -> dict:
+    """Play one Minimax-versus-Greedy game and collect L4 comparison metrics."""
+
+    if starting_player not in (0, 1):
+        raise ValueError("starting_player must be 0 or 1.")
+
+    state = State(turn = starting_player)
+    total_moves = 0
+    ai_moves = 0
+    ai_decision_seconds = 0.0
+
+    while state.winner() is None:
+
+        if state.turn == 1:
+            move, stats = best_move(state, weights = weights)
+
+            if move is None:
+                raise RuntimeError(
+                    "Minimax returned no move for a nonterminal state."
+                )
+
+            if stats is not None:
+                ai_decision_seconds += stats.seconds
+            ai_moves += 1
+
+        else:
+            # This is the same deterministic Greedy policy used by play_match.
+            path = shortest_path(state, 0)
+
+            if path is None or len(path) < 2:
+                raise RuntimeError(
+                    "Greedy player has no valid path to its goal."
+                )
+
+            legal_cells = pawn_moves(state)
+            next_cell = path[1]
+
+            if next_cell in legal_cells:
+                move = ("move", next_cell)
+
+            else:
+                alternatives = []
+
+                for cell in legal_cells:
+                    candidate_state = apply(
+                        state,
+                        ("move", cell),
+                    )
+                    candidate_path = shortest_path(candidate_state, 0)
+
+                    if candidate_path is not None:
+                        alternatives.append((len(candidate_path), cell))
+
+                if not alternatives:
+                    raise RuntimeError(
+                        "Greedy player has no legal pawn move."
+                    )
+
+                _, next_cell = min(alternatives)
+                move = ("move", next_cell)
+
+        state = apply(state, move)
+        total_moves += 1
+
+    return {
+        "winner": state.winner(),
+        "moves": total_moves,
+        "ai_moves": ai_moves,
+        "ai_decision_seconds": ai_decision_seconds,
+    }
+
+
+def run_heuristic_comparison(games_per_heuristic = 20) -> dict:
+    """Compare path-only and path-plus-walls heuristics against the same Greedy opponent."""
+
+    if (
+        not isinstance(games_per_heuristic, int)
+        or isinstance(games_per_heuristic, bool)
+        or games_per_heuristic <= 0
+    ):
+        raise ValueError("games_per_heuristic must be a positive integer.")
+
+    configurations = (
+        (
+            "A - Path only",
+            {
+                "path_diff": 10,
+                "walls_diff": 0,
+                "wall_advantage": 0.0,
+            },
+        ),
+        (
+            "B - Path + walls",
+            {
+                "path_diff": 10,
+                "walls_diff": 1,
+                "wall_advantage": 0.0,
+            },
+        ),
+    )
+
+    totals = {
+        name: {
+            "weights": weights.copy(),
+            "games": games_per_heuristic,
+            "ai_wins": 0,
+            "greedy_wins": 0,
+            "total_moves": 0,
+            "total_ai_moves": 0,
+            "total_ai_decision_seconds": 0.0,
+        }
+        for name, weights in configurations
+    }
+
+    for game_index in range(games_per_heuristic):
+        # Alternate which configuration runs first to balance warm-cache effects.
+        game_configurations = (
+            configurations
+            if game_index % 2 == 0
+            else tuple(reversed(configurations))
+        )
+        starting_player = game_index % 2
+
+        for name, weights in game_configurations:
+            game_result = play_heuristic_comparison_game(
+                weights,
+                starting_player = starting_player,
+            )
+            result = totals[name]
+
+            if game_result["winner"] == 1:
+                result["ai_wins"] += 1
+            else:
+                result["greedy_wins"] += 1
+
+            result["total_moves"] += game_result["moves"]
+            result["total_ai_moves"] += game_result["ai_moves"]
+            result["total_ai_decision_seconds"] += game_result["ai_decision_seconds"]
+
+    results = {}
+
+    for name, result in totals.items():
+        games = result["games"]
+        ai_moves = result["total_ai_moves"]
+        results[name] = {
+            "weights": result["weights"],
+            "games": games,
+            "ai_wins": result["ai_wins"],
+            "greedy_wins": result["greedy_wins"],
+            "average_game_length_moves": result["total_moves"] / games,
+            "average_ai_move_time_seconds": (
+                result["total_ai_decision_seconds"] / ai_moves
+                if ai_moves else 0.0
+            ),
+            "total_ai_moves": ai_moves,
+        }
+
+    return results
+
 
 def run_pruning_experiment():
     """Compare minimax with and without alpha-beta pruning."""
