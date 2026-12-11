@@ -51,96 +51,126 @@ The window is `720 x 720` pixels (`WINDOW_WIDTH = 720`, `WINDOW_HEIGHT = 720`), 
 
 
 ## Heuristic and candidate moves (L4)
+### L4.1 Heuristic Evaluation
 
-### Overview
+The `evaluate(state, player, weights=None)` function returns a numerical score from the requested player's perspective. A higher score means a better position for that player. For a non-terminal state, it combines the difference between the two shortest paths, the difference in remaining walls, and an optional local wall-advantage feature.
 
-The L4 heuristic evaluates a Quoridor position from the perspective of one player. A higher score means a better position for that player. The evaluation is zero-sum: evaluating the same position for the two players produces opposite scores.
+The shortest-path feature uses two BFS searches through `path_len_for()`:
 
-L3's Minimax search uses this evaluation at its leaf positions and uses L4's `candidate_moves(state)` function to generate the moves it considers.
+- `player_path = path_len_for(state, player)`
+- `opponent_path = path_len_for(state, 1 - player)`
+- `path_diff = opponent_path - player_path`
 
-### Evaluation Features
+A positive `path_diff` means the requested player has a shorter route to their goal. BFS counts steps, respects placed walls and board boundaries, and ignores pawn positions and jump moves.
 
-The evaluation combines path progress, remaining wall resources, and an optional local wall-pressure feature.
+The resource feature is `walls_diff = state.walls_left[player] - state.walls_left[1 - player]`. A positive value means the requested player has more unused walls.
 
-| Feature | Calculation | Purpose |
-|---|---|---|
-| Path Difference (`path_diff`) | Opponent's shortest-path length minus the current player's shortest-path length | Rewards positions where the player is closer to their goal |
-| Remaining Walls Difference (`walls_diff`) | Current player's remaining walls minus the opponent's remaining walls | Rewards retaining more wall resources |
-| Wall Advantage (`wall_advantage`) | Opponent's wall-blocked directions minus the current player's wall-blocked directions | Rewards positions where adjacent walls restrict the opponent's immediate movement |
+The optional `wall_advantage` feature counts, for each pawn, the adjacent directions that are inside the board but blocked by a wall. It is calculated as the opponent's blocked-direction count minus the requested player's count. Directions outside the board are excluded, so board edges are not treated as walls.
 
-The non-terminal evaluation is:
+With the selected default weights, the non-terminal formula is:
 
-`score = path_diff_weight * path_diff + walls_diff_weight * walls_diff + wall_advantage_weight * wall_advantage`
+```text
+score = 10 * path_diff + 1 * walls_diff + 0.0 * wall_advantage
+```
 
-Terminal positions are handled before the feature calculation: a win returns `+1000`, and a loss returns `-1000`.
+The terminal check happens before these features are calculated. If `state.winner() == player`, `evaluate()` immediately returns `+1000.0`; if the opponent has won, it immediately returns `-1000.0`. These terminal values are fixed in the code and are not multiplied by the configurable weights. Missing recognized weight keys retain their defaults, while unknown keys are ignored.
 
-The path feature uses L2's `path_len_for(state, player)` function. It counts steps, not cells. The underlying BFS respects walls and board boundaries, but ignores the pawns and jump moves.
+The selected weights and their roles are:
 
-The wall-advantage feature checks the four cardinal directions around each pawn. It counts a direction only when it is inside the board and `can_step()` reports that a wall blocks it. Board edges are not counted as walls.
+| Parameter | Default | Reason for the selected value |
+|---|---:|---|
+| `path_diff` | 10 | Gives the shortest-path difference the main influence on a non-terminal score. |
+| `walls_diff` | 1 | Adds a smaller resource preference for keeping more walls available. |
+| `wall_advantage` | 0.0 | Keeps the optional local-blocking feature disabled by default and preserves the earlier path-and-walls score. |
+| Winning / losing terminal score | +1000 / -1000 | Returns a fixed value immediately when the state already has a winner. |
 
-### Selected Default Weights
+#### Candidate Move Generation
 
-The selected default configuration is the Balanced set:
+`candidate_moves(state)` gives Minimax a pruned set of legal moves; it does not return every legal wall placement on the board.
 
-| Weight | Default Value |
-|---|---:|
-| `path_diff` | 10 |
-| `walls_diff` | 1 |
-| `wall_advantage` | 0.0 |
+1. It includes every pawn destination from `pawn_moves(state)`, in `("move", cell)` format. The pawn destinations include ordinary steps and legal jumps.
+2. It calls `walls_near(cell, radius=2)` for both pawn positions. This helper lists horizontal and vertical wall slots in a square neighbourhood and clips the coordinates to the valid wall-slot range `0..7`.
+3. It combines both neighbourhoods in a set, removing any wall slot that appears near both pawns, then sorts the wall candidates for deterministic ordering.
+4. It keeps only walls for which `wall_error(state, wall)` returns `None`. This checks wall availability, valid coordinates, overlaps, crossings, and whether both players retain a path to their goal.
 
-The `wall_advantage` feature is available for experiments, but its default weight remains `0.0`. This preserves the earlier evaluation behaviour unless a non-zero value is explicitly supplied.
+At the initial position, the full rules function returns 131 legal moves: 3 pawn moves and 128 wall moves. L4's candidate generator returns 53: the same 3 pawn moves and 50 nearby legal wall moves. It therefore removes 78 wall candidates (about 59.5% of the initial legal-move set) from the Minimax branching set while keeping every returned candidate legal.
 
-The Balanced set was retained because all three configurations tied in the recorded sweep; the results did not show that either alternative was better.
+### L4.2 `evaluate()` Block Diagram
 
-### Candidate Move Generation
+The diagram follows the implementation order: terminal states return immediately; otherwise the two BFS path lengths and the wall features feed the weighted sum.
 
-`candidate_moves(state)` supplies Minimax with a reduced set of legal moves:
+```mermaid
+flowchart TD
+    A[Input: state and player] --> B{state.winner()?}
+    B -->|Requested player won| C[Return +1000.0]
+    B -->|Opponent won| D[Return -1000.0]
+    B -->|No winner| E[Continue feature calculation]
 
-1. It includes every pawn destination returned by L1's `pawn_moves(state)`, represented as `("move", cell)` tuples. This includes normal steps and legal jumps.
-2. It builds possible wall locations in a square radius of two cells around each pawn using `walls_near(cell, radius=2)`.
-3. It combines the two wall neighbourhoods so a wall near both pawns is not duplicated.
-4. It filters each wall through L2's `wall_error(state, wall)` and includes only walls for which the result is `None`.
+    E --> F1[BFS path_len_for state, player]
+    E --> F2[BFS path_len_for state, opponent]
+    F1 --> G[path_diff = opponent_path - player_path]
+    F2 --> G
 
-This deliberately prunes the wall choices considered by the search; it does not change the engine's full legal-move rules.
+    E --> H[walls_diff = player_walls - opponent_walls]
+    E --> I[Count in-board wall-blocked directions for both pawns]
+    I --> J[wall_advantage = opponent_blocked - player_blocked]
 
-In the initial position:
+    G --> K[Weighted sum]
+    H --> K
+    J --> K
+    K --> L[Return float score]
+```
 
-- All legal moves: 131
-- Pawn candidates: 3
-- Nearby legal wall candidates: 50
-- Total candidate moves: 53
+### L4.3 Heuristic Comparison
 
-This reduces the initial search branching set by 78 candidates (about 59.5%), while keeping every returned candidate legal.
+Two configurations were compared against the same deterministic Greedy opponent:
 
-### Weight Sweep
+| Configuration | `path_diff` weight | `walls_diff` weight | `wall_advantage` weight |
+|---|---:|---:|---:|
+| A — Path only | 10 | 0 | 0.0 |
+| B — Path + walls | 10 | 1 | 0.0 |
 
-The sweep compared three configurations against the Greedy Opponent, with 10 matches per configuration (30 matches total).
+Each configuration played 20 games. The starting player alternated across the 20 games, so Player 0 (Greedy) and Player 1 (Minimax AI) each started 10 games. The same Greedy policy was used for both configurations. Average game length counts all plies made by both players. Average AI move time is the sum of `SearchStats.seconds` returned by `best_move()` divided by the number of AI turns; it measures Minimax decision time, not GUI time or the Greedy player's move time. The AI used the current default Minimax depth of 1.
 
-| Configuration | `path_diff` | `walls_diff` | `wall_advantage` | Matches | AI Wins | Greedy Wins | AI Win Rate |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Balanced | 10 | 1 | 0.0 | 10 | 10 | 0 | 100% |
-| Path-focused | 20 | 1 | 0.0 | 10 | 10 | 0 | 100% |
-| Wall-focused | 10 | 2 | 2.0 | 10 | 10 | 0 | 100% |
+| Configuration | Games | AI wins | Greedy wins | Average game length (moves) | Average AI move time (ms / AI move) |
+|---|---:|---:|---:|---:|---:|
+| A — Path only | 20 | 10 | 10 | 14.00 | 1.007 |
+| B — Path + walls | 20 | 10 | 10 | 14.00 | 0.900 |
 
-All three configurations achieved the same win rate in this 10-game sample.
+![Heuristic comparison chart](img/heuristic_comparison.png)
 
-Therefore, the sweep did not establish a performance advantage for the Path-focused or Wall-focused settings.
+**Analysis**
 
-The Balanced configuration was retained as the conservative default, preserving the established path and wall weights while leaving the optional wall-advantage term disabled by default.
+1. Both configurations won 10 of their 20 games, giving each a 50% AI win rate against this Greedy opponent.
+2. Both configurations had the same average game length: 14 total moves per game.
+3. Path only averaged 1.007 ms per AI move, while Path + walls averaged 0.900 ms per AI move.
+4. The measured time difference is about 0.107 ms per AI move and is too small to establish a meaningful speed advantage from these results alone.
+5. Both configurations execute the same evaluation routine, including both BFS calls; the `walls_diff` term changes the score but does not remove pathfinding work.
+6. Adding the remaining-wall term did not improve the observed win count or average game length in this 20-game sample.
+7. The results apply only to this Greedy opponent, the tested start-position schedule, and Minimax depth 1; they do not establish performance against every opponent or search depth.
 
-These results describe the tested AI-versus-Greedy setup only. They should not be interpreted as proof that the AI is unbeatable or that the configurations perform equally well against every opponent.
+The experiment can be reproduced from the project root with `python -c "from experiments.run_matches import run_heuristic_comparison; print(run_heuristic_comparison())"`.
 
-### Implementation Checks
+### L4.4 Proposed Solution
 
-The L4 unit tests cover evaluation properties and candidate generation rules.
+**Problem representation.** The game is represented by a `State` containing the two pawn coordinates (`pos`), the set of placed horizontal and vertical walls (`walls`), each player's remaining wall count (`walls_left`), and the player whose turn it is (`turn`). The board is 9 × 9. Player 0 starts at `(8, 4)` and aims to reach row 0; Player 1 starts at `(0, 4)` and aims to reach row 8. Each player starts with 10 walls. Applying a move creates a new `State`.
 
-The tested L4 modules completed successfully in the inspected project snapshot:
+**Goal test.** `State.winner()` checks whether Player 0 has reached row 0 or Player 1 has reached row 8. It returns the winning player index, or `None` while the game is non-terminal. `evaluate()` maps this result to `+1000.0` for the requested player and `-1000.0` for the opponent.
 
-- 10 heuristic tests.
-- 14 candidate-move tests.
-- 24 tests total.
+**Constraints.** Pawn movement follows the game rules for orthogonal steps and jumps, and cannot pass through walls or the board edge. A wall must use a valid horizontal (`H`) or vertical (`V`) slot with row and column indices from 0 to 7; the current player must have a wall remaining; a new wall cannot overlap or cross an existing wall; and placing it must leave a path to the goal for both players. BFS path lengths account for walls and board boundaries but do not model pawn occupancy or jumps. To reduce Minimax branching, `candidate_moves()` considers all legal pawn moves but only legal wall slots within radius two of either pawn.
 
-The candidate tests include the 53-candidate initial-position check, legality of returned moves, duplicate removal, nearby walls around both pawns, and wall-neighbourhood boundary cases.
+| Parameter | Value in the implementation | Reason / effect |
+|---|---:|---|
+| Board | 9 × 9 cells | Fixed board dimensions in `game/board.py`. |
+| Walls per player | 10 | Initial wall resource for each player. |
+| `path_diff` weight | 10 | Main non-terminal signal: favors a shorter route for the requested player. |
+| `walls_diff` weight | 1 | Secondary signal: favors having more walls remaining. |
+| `wall_advantage` weight | 0.0 | Optional feature is calculated but has no effect on the default score. |
+| Terminal score | +1000 / -1000 | Fixed immediate return for a win / loss from the requested player's perspective. |
+| Nearby wall radius | 2 cells | Restricts candidate wall generation to local slots around both pawns and reduces the search branching set. |
+
+**Training data.** A training dataset is not required. This is a rule-based adversarial search system: Minimax explores legal candidate moves, BFS supplies shortest-path distances, and the evaluation weights are explicitly defined in code. The program does not train a statistical or neural model from labelled examples.
+
 
 ## 4. Search Algorithm
 
