@@ -1,4 +1,3 @@
-"""Owner: L3. Tests for minimax, alpha-beta and best_move."""
 import unittest
 import time
 import random
@@ -7,7 +6,7 @@ from game.board import State, apply
 from game.rules import pawn_moves, wall_error
 from ai.minimax import SearchStats, minimax, run_minimax, best_move, search_root
 
-mock_successors = lambda n: n if isinstance(n, list) else [] #if n is a list, return n, else return an empty list
+mock_successors = lambda n: n if isinstance(n, list) else []
 mock_evaluate = lambda n: n
 
 
@@ -20,12 +19,11 @@ class ToyState:
         return None
 
 
-toy_moves = lambda s: list(range(len(s.tree))) if isinstance(s.tree, list) else []  # a move = index of the child
+toy_moves = lambda s: list(range(len(s.tree))) if isinstance(s.tree, list) else []
 toy_apply = lambda s, m: ToyState(s.tree[m], 1 - s.turn)
 toy_eval = lambda s, player, weights = None: s.tree
 
 def mock_leaves(n):
-    """All leaf values under a toy-tree node."""
     return [x for c in n for x in mock_leaves(c)] if isinstance(n, list) else [n]
 
 
@@ -34,7 +32,6 @@ toy_avg_eval = lambda s, player, weights = None: sum(mock_leaves(s.tree)) / len(
 
 class TestMinimax(unittest.TestCase):
     def test_depth2(self):
-        # max over [min(3,5)=3, min(2,9)=2] -> 3
         value, stats = run_minimax([[3, 5], [2, 9]], 2, mock_successors, mock_evaluate, prune=False)
         self.assertEqual(value, 3)
         self.assertEqual(stats.nodes, 7)
@@ -44,7 +41,7 @@ class TestMinimax(unittest.TestCase):
     def test_depth3(self):
         tree = [[[3, 5], [6, 9]], [[1, 2], [0, -1]]]
         value, stats = run_minimax(tree, 3, mock_successors, mock_evaluate, prune=False)
-        self.assertEqual(value, 5)  # min(5,9)=5 vs min(2,0)=0 -> max = 5
+        self.assertEqual(value, 5)
         self.assertEqual(stats.nodes, 15)
 
     def test_leaf_only(self):
@@ -53,10 +50,9 @@ class TestMinimax(unittest.TestCase):
         self.assertEqual(stats.nodes, 1)
 
     def test_depth_limit_uses_evaluate(self):
-        # depth 1 stops at the first level; evaluate = sum of the subtree
         total = lambda n: sum(n) if isinstance(n, list) else n
         value, _ = run_minimax([[3, 5], [2, 9]], 1, mock_successors, total, prune=False)
-        self.assertEqual(value, 11)  # max(8, 11)
+        self.assertEqual(value, 11)
 
     def test_minimax_direct_call(self):
         s = SearchStats()
@@ -75,7 +71,7 @@ class TestAlphaBeta(unittest.TestCase):
         plain_value, plain_stats = run_minimax(tree, 2, mock_successors, mock_evaluate, prune=False)
         value, stats = run_minimax(tree, 2, mock_successors, mock_evaluate, prune=True)
         self.assertEqual(value, plain_value)
-        self.assertEqual(stats.nodes, 6)  # leaf 9 is skipped
+        self.assertEqual(stats.nodes, 6)
         self.assertLess(stats.nodes, plain_stats.nodes)
 
     def test_depth3_same_value_fewer_nodes(self):
@@ -107,7 +103,7 @@ class TestAlphaBeta(unittest.TestCase):
 class TestSearchRoot(unittest.TestCase):
     def test_returns_move_and_stats(self):
         move, stats = search_root(ToyState([[3, 5], [2, 9]]), 2, None, True, toy_moves, toy_apply, toy_eval)
-        self.assertEqual(move, 0)  # min(3,5)=3 beats min(2,9)=2
+        self.assertEqual(move, 0)
         self.assertIsInstance(stats, SearchStats)
         self.assertEqual(stats.depth, 2)
         self.assertEqual(stats.nodes, 6)
@@ -133,7 +129,7 @@ class TestSearchRoot(unittest.TestCase):
     def test_picks_second_move(self):
         for prune in (True, False):
             move, _ = search_root(ToyState([[1, 2], [6, 4]]), 2, None, prune, toy_moves, toy_apply, toy_eval)
-            self.assertEqual(move, 1)  # min(6,4)=4 beats min(1,2)=1
+            self.assertEqual(move, 1)
 
     def test_tie_keeps_first_move(self):
         for prune in (True, False):
@@ -191,7 +187,6 @@ class TestBestMoveContract(unittest.TestCase):
 
 
 def engine_ready():
-    """True when L1's pawn_moves is implemented."""
     try:
         pawn_moves(State())
         return True
@@ -200,7 +195,6 @@ def engine_ready():
 
 
 def is_legal(state, move):
-    """True when the move is an allowed pawn move, or a wall with no error code."""
     if move[0] == "move":
         return move[1] in pawn_moves(state)
     return wall_error(state, move[1]) is None
@@ -211,7 +205,7 @@ class TestBestMoveEngine(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.start = State()
-        cls.move, cls.stats = best_move(cls.start, 2)  # one depth-2 search shared by the tests
+        cls.move, cls.stats = best_move(cls.start, 2)
 
     def test_move_is_legal_at_start(self):
         self.assertTrue(is_legal(self.start, self.move))
@@ -258,10 +252,10 @@ class TestBestMoveTimeLimit(unittest.TestCase):
             begin = time.perf_counter()
             move, stats = best_move(state, 6, None, True, 0.5)
             elapsed = time.perf_counter() - begin
-            self.assertLess(elapsed, 0.9)  # about 0.6 s: the limit plus the last node
+            self.assertLess(elapsed, 0.9)
             self.assertTrue(is_legal(state, move))
             self.assertGreaterEqual(stats.depth, 1)
-            self.assertLess(stats.depth, 6)  # depth 6 cannot finish in 0.5 s
+            self.assertLess(stats.depth, 6)
 
     def test_zero_limit_still_returns_a_depth1_move(self):
         state = State()
@@ -275,18 +269,16 @@ class TestRandomLegalMoves(unittest.TestCase):
 
     def test_ai_returns_legal_move_on_30_random_positions(self):
 
-        rng = random.Random(20)  # fixed seed for reproducibility
+        rng = random.Random(20)
         state = State()
         tested = 0
 
         while tested < 30:
 
-            # Restart if the game has ended
             if state.winner() is not None:
                 state = State()
                 continue
 
-            # Test the AI whenever it is player 1's turn
             if state.turn == 1:
 
                 move, stats = best_move(state, depth=1)
@@ -303,7 +295,6 @@ class TestRandomLegalMoves(unittest.TestCase):
 
                 tested += 1
 
-            # Make a random legal move to generate another position
             moves = candidate_moves(state)
 
             self.assertTrue(len(moves) > 0)

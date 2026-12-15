@@ -1,4 +1,3 @@
-"""Owner: G1. Tests for the GUI mapping."""
 import unittest
 
 import ui.gui

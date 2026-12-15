@@ -1,5 +1,3 @@
-"""Random engine games (owner: L1)."""
-
 import random
 import unittest
 
@@ -12,7 +10,6 @@ GAMES = 10
 
 
 def play_random_game(seed) -> tuple:
-    """Play one random legal game; return (winner, moves played)."""
     rng = random.Random(seed)
     state = State()
     moves_played = 0
@@ -25,10 +22,8 @@ def play_random_game(seed) -> tuple:
 
 
 class TestEngineRandom(unittest.TestCase):
-    """Random legal games finish with a winner or the move cap."""
 
     def test_ten_random_games_finish(self) -> None:
-        """10 random legal games end with a winner or the move cap."""
         for seed in range(GAMES):
             winner, moves_played = play_random_game(seed)
             self.assertLessEqual(moves_played, MAX_MOVES)

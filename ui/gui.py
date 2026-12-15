@@ -1,4 +1,3 @@
-"""Pygame GUI (owner: G1). Talks only to game.controller.Game. Never applies a move or checks a rule."""
 import pygame
 
 CELL = 80
@@ -7,7 +6,6 @@ WINDOW_WIDTH = 720
 WINDOW_HEIGHT = 720
 BOARD_SIZE = 9
 
-# Colors
 BACKGROUND = (30, 30, 30)
 GRID_COLOR = (70, 70, 70)
 HIGHLIGHT_COLOR = (160, 210, 255)
@@ -22,22 +20,18 @@ ERROR_BG_COLOR = (150, 40, 40)
 GAME_OVER_BG_COLOR = (25, 25, 35)
 STATUS_TEXT_COLOR = (240, 240, 240)
 
-# Dimensions
 PAWN_RADIUS = 26
 WALL_THICKNESS = 10
 STATUS_BAR_HEIGHT = 28
 
-# Hard-coded demo walls for Day 5
 DEMO_WALLS = [("H", 3, 3), ("V", 2, 5)]
 
 
 def cell_to_pixel(r, c) -> tuple:
-    """Pixel position of the centre of cell (r, c)."""
     return (MARGIN + c * CELL + CELL // 2, MARGIN + r * CELL + CELL // 2)
 
 
 def pixel_to_cell(x, y) -> tuple:
-    """Cell (r, c) containing pixel (x, y), or None if outside the board."""
     if x < MARGIN or y < MARGIN or x >= WINDOW_WIDTH or y >= WINDOW_HEIGHT:
         return None
     c = (x - MARGIN) // CELL
@@ -46,7 +40,6 @@ def pixel_to_cell(x, y) -> tuple:
 
 
 def pixel_to_wall(x, y) -> tuple:
-    """Wall slot ('H' | 'V', r, c) near pixel (x, y), or None."""
     if x < MARGIN or y < MARGIN or x >= WINDOW_WIDTH or y >= WINDOW_HEIGHT:
         return None
     c_line = round((x - MARGIN) / CELL)
@@ -70,7 +63,6 @@ def pixel_to_wall(x, y) -> tuple:
 
 
 def human_highlights(game) -> list:
-    """Legal pawn destinations from the controller when it is the human's turn."""
     if not hasattr(game, "highlights"):
         return []
     if hasattr(game, "is_over") and game.is_over():
@@ -82,7 +74,6 @@ def human_highlights(game) -> list:
 
 
 def wall_preview(game, wall) -> tuple:
-    """Return (wall, is_legal) via game.check_move, or None when no preview should show."""
     if wall is None:
         return None
     if hasattr(game, "is_over") and game.is_over():
@@ -97,7 +88,6 @@ def wall_preview(game, wall) -> tuple:
 
 
 def can_accept_input(game, ai_thinking = False) -> bool:
-    """True only when the game is active, it is the human's turn, and the AI is not thinking."""
     if ai_thinking:
         return False
     if hasattr(game, "is_over") and game.is_over():
@@ -109,7 +99,6 @@ def can_accept_input(game, ai_thinking = False) -> bool:
 
 
 def click_to_move(pos) -> tuple:
-    """Translate click pixel (x, y) into a move tuple, or None if outside the board."""
     ex, ey = pos
     wall = pixel_to_wall(ex, ey)
     if wall is not None:
@@ -121,7 +110,6 @@ def click_to_move(pos) -> tuple:
 
 
 def handle_restart(game, key, ai_thinking = False) -> bool:
-    """Reset the game when R is pressed and the AI is not thinking."""
     if ai_thinking or key != pygame.K_r or not hasattr(game, "reset"):
         return False
     game.reset()
@@ -129,13 +117,11 @@ def handle_restart(game, key, ai_thinking = False) -> bool:
 
 
 def render(state, highlights, message, hovered_wall = None) -> None:
-    """Draw the board, pawns, walls, highlights and the status message."""
     screen = pygame.display.get_surface()
     if screen is None:
         return
     screen.fill(BACKGROUND)
 
-    # 1. Legal pawn destination highlights
     for cell in highlights or []:
         r, c = cell
         if 0 <= r < BOARD_SIZE and 0 <= c < BOARD_SIZE:
@@ -147,13 +133,11 @@ def render(state, highlights, message, hovered_wall = None) -> None:
             )
             pygame.draw.rect(screen, HIGHLIGHT_COLOR, highlight_rect)
 
-    # 2. Grid
     for r in range(BOARD_SIZE):
         for c in range(BOARD_SIZE):
             rect = pygame.Rect(MARGIN + c * CELL, MARGIN + r * CELL, CELL, CELL)
             pygame.draw.rect(screen, GRID_COLOR, rect, 1)
 
-    # 3. Status bar, error banner, and 'AI is thinking...' banner
     winner = state.winner() if hasattr(state, "winner") else None
     is_thinking = winner is None and message == "AI is thinking..."
     is_error = winner is None and bool(message) and not is_thinking
@@ -178,7 +162,6 @@ def render(state, highlights, message, hovered_wall = None) -> None:
     text_y = WINDOW_HEIGHT - STATUS_BAR_HEIGHT + (STATUS_BAR_HEIGHT - text_surf.get_height()) // 2
     screen.blit(text_surf, (text_x, text_y))
 
-    # 4. Walls
     walls_to_draw = []
     if hasattr(state, "walls"):
         walls_to_draw = list(state.walls)
@@ -205,7 +188,6 @@ def render(state, highlights, message, hovered_wall = None) -> None:
             )
         pygame.draw.rect(screen, WALL_COLOR, wall_rect)
 
-    # 5. Hovered wall preview (green when legal, red when illegal)
     if hovered_wall is not None:
         if len(hovered_wall) == 2:
             wall, is_legal = hovered_wall
@@ -230,7 +212,6 @@ def render(state, highlights, message, hovered_wall = None) -> None:
             )
         pygame.draw.rect(screen, preview_color, preview_rect)
 
-    # 6. Pawns
     pos_map = None
     if hasattr(state, "pos"):
         pos_map = state.pos
@@ -242,7 +223,6 @@ def render(state, highlights, message, hovered_wall = None) -> None:
                 pos = cell_to_pixel(*pos_map[player])
                 pygame.draw.circle(screen, color, pos, PAWN_RADIUS)
 
-    # 7. Game-over screen (winner and restart key)
     if winner is not None:
         box_w = 420
         box_h = 130
@@ -265,7 +245,6 @@ def render(state, highlights, message, hovered_wall = None) -> None:
 
 
 def run(game) -> None:
-    """The GUI loop. main_gui.py builds Game() and calls run(game)."""
     pygame.init()
     pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
     pygame.display.set_caption("Quoridor")

@@ -6,7 +6,6 @@ from game.pathfinding import shortest_path, path_len_for
 from game.rules import wall_error
 
 class FakeState:
-    """Minimal stand-in for State: only pos and walls are needed by BFS."""
 
     def __init__(self, pos = None, walls = None):
         self.pos = pos if pos is not None else {0: (8, 4), 1: (0, 4)}
@@ -14,7 +13,6 @@ class FakeState:
 
 
 def fake_can_step(state, cell, direction) -> bool:
-    """Local copy of the can_step rules (AI_GUIDE 3.3); ignores pawns."""
     r, c = cell
     if direction == "up":
         if r - 1 < 0:
@@ -162,7 +160,6 @@ class TestPathfindingSpeed(unittest.TestCase):
         print("\n1000 shortest_path calls: %.4f s (%.3f ms per call)" % (elapsed, elapsed))
         self.assertLess(elapsed, 2.0)
 class TestReportExample(unittest.TestCase):
-    """The blocked-wall picture in the report."""
 
     def test_first_wall_lengthens_the_path_to_ten(self):
         s = State(pos={0: (8, 0), 1: (0, 4)}, walls=frozenset({('H', 7, 0)}), turn=0)

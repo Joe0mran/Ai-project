@@ -7,7 +7,6 @@ from game.controller import Game
 
 
 def blocked_edges(wall) -> frozenset:
-    """Return the two cell-to-cell edges a wall blocks (independent geometric check)."""
     orientation, r, c = wall
     if orientation == 'H':
         return frozenset({((r, c), (r + 1, c)), ((r, c + 1), (r + 1, c + 1))})
@@ -132,7 +131,6 @@ class TestWallErrorPurity(unittest.TestCase):
 
 class TestWallErrorRandomGames(unittest.TestCase):
     def check_wall(self, state, wall, error):
-        """Compare wall_error with an independent geometric check."""
         orientation, r, c = wall
         if orientation not in ('H', 'V') or not (0 <= r <= 7) or not (0 <= c <= 7):
             self.assertEqual(error, 'OUT_OF_RANGE', wall)
@@ -188,7 +186,6 @@ MESSAGES = {
 
 
 class TestMessagesOnScreen(unittest.TestCase):
-    """Contract section 7: Game.check_move returns the exact GUI text."""
 
     def check(self, state, wall, code):
         game = Game()

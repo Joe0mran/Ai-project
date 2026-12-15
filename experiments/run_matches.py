@@ -1,7 +1,3 @@
-
-"""Experiments. L3 owns the pruning and depth experiments, L4 owns the greedy opponent and weight sweep.
-Each person adds their own functions only, so merges never conflict."""
-
 from ai.minimax import best_move
 from game.board import State, apply
 from pathlib import Path
@@ -10,7 +6,6 @@ from game.rules import pawn_moves
 
 
 def play_match(n, weights = None, alternate_start = False) -> float:
-    """Play n AI-versus-greedy games and return the AI win rate."""
 
     if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
         raise ValueError("n must be a positive integer.")
@@ -19,7 +14,6 @@ def play_match(n, weights = None, alternate_start = False) -> float:
 
     for game_index in range(n):
         if alternate_start:
-            # Balance first-move advantage across the games in an experiment.
             state = State(turn = game_index % 2)
         else:
             state = State()
@@ -27,7 +21,6 @@ def play_match(n, weights = None, alternate_start = False) -> float:
         while state.winner() is None:
 
             if state.turn == 1:
-                # Player 1 is the AI and uses Minimax.
                 move, _ = best_move(state, weights = weights)
 
                 if move is None:
@@ -36,7 +29,6 @@ def play_match(n, weights = None, alternate_start = False) -> float:
                     )
 
             else:
-                # Player 0 is the greedy opponent.
                 path = shortest_path(state, 0)
 
                 if path is None or len(path) < 2:
@@ -47,14 +39,10 @@ def play_match(n, weights = None, alternate_start = False) -> float:
                 legal_cells = pawn_moves(state)
                 next_cell = path[1]
 
-                # Follow the first shortest-path step when it is legal.
                 if next_cell in legal_cells:
                     move = ("move", next_cell)
 
                 else:
-                    # The shortest path ignores pawns.
-                    # If its next cell is occupied, choose the legal pawn
-                    # move that leaves the shortest remaining path.
                     alternatives = []
 
                     for cell in legal_cells:
@@ -90,7 +78,6 @@ def play_match(n, weights = None, alternate_start = False) -> float:
 
 
 def run_weight_sweep() -> dict:
-    """Run three 10-game AI-versus-greedy experiments with different weights."""
 
     games_per_set = 10
     weight_sets = (
@@ -141,7 +128,6 @@ def run_weight_sweep() -> dict:
     return results
 
 def run_pruning_experiment():
-    """Compare minimax with and without alpha-beta pruning."""
 
     positions = {
         "P1": State(pos={0: (8, 4), 1: (0, 4)}, turn=1),
@@ -160,12 +146,10 @@ def run_pruning_experiment():
 
         for depth in depths:
 
-            # Run without Alpha-Beta Pruning
             move_off, stats_off = best_move(
                 state, depth, None, False
             )
 
-            # Run with Alpha-Beta Pruning
             move_on, stats_on = best_move(
                 state, depth, None, True
             )
@@ -190,7 +174,6 @@ def run_pruning_experiment():
                 f"same move={same_move}"
             )
 
-    # Create the Markdown report
     report = [
         "# Alpha-Beta Pruning Experiment",
         "",
@@ -225,7 +208,6 @@ def run_pruning_experiment():
 
 
 def play_depth_game(depth):
-    """Play one game and measure AI search time."""
 
     state = State()
     total_seconds = 0.0
@@ -234,7 +216,6 @@ def play_depth_game(depth):
     while state.winner() is None:
 
         if state.turn == 1:
-            # AI plays using the selected depth
             move, stats = best_move(state, depth=depth)
 
             if move is None:
@@ -244,7 +225,6 @@ def play_depth_game(depth):
             ai_moves += 1
 
         else:
-            # Greedy opponent (same strategy as play_match)
             path = shortest_path(state, 0)
 
             if path is None or len(path) < 2:
@@ -285,7 +265,6 @@ def play_depth_game(depth):
 
 
 def run_depth_experiment(games_per_depth=10):
-    """Compare depths 1, 2 and 3 over multiple games."""
 
     depths = [1, 2, 3]
     results = []
@@ -330,7 +309,6 @@ def run_depth_experiment(games_per_depth=10):
             "avg_time": avg_time,
         })
 
-    # Print results
     print("\nDEPTH EXPERIMENT RESULTS")
     print("-" * 75)
 
@@ -343,7 +321,6 @@ def run_depth_experiment(games_per_depth=10):
             f"Average time/move={r['avg_time']:.6f}s"
         )
 
-    # Append results to experiments.md
     report = [
         "",
         "## Depth Experiment",

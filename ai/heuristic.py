@@ -1,12 +1,7 @@
-
-"""Position evaluation (owner: L4)."""
-
 from game.board import N, can_step
 from game.pathfinding import path_len_for
 
 
-# Selected after the L4 Day 8 weight sweep. All three tested configurations
-# tied on win rate, so keep the balanced baseline as the conservative default.
 DEFAULT_WEIGHTS = {
     "path_diff": 10,
     "walls_diff": 1,
@@ -15,7 +10,6 @@ DEFAULT_WEIGHTS = {
 
 
 def evaluate(state, player, weights = None) -> float:
-    """Evaluate the position from the given player's perspective."""
 
     other = 1 - player
 

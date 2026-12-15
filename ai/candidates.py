@@ -1,11 +1,7 @@
-
-"""Candidate move generation (owner: L4)."""
-
 from game.rules import pawn_moves, wall_error
 
 
 def walls_near(cell, radius = 2) -> list:
-    """Return valid horizontal and vertical wall slots in a square radius of a cell."""
     row, col = cell
 
     if radius < 0:
@@ -27,7 +23,6 @@ def walls_near(cell, radius = 2) -> list:
 
 
 def candidate_moves(state) -> list:
-    """Return pawn moves and nearby legal wall moves for the current state."""
     moves = [
         ("move", cell)
         for cell in pawn_moves(state)

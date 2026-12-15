@@ -1,6 +1,3 @@
-"""Owner: G2. Tests for Game: validation, messages, ai_move delay, turn order."""
-# Run using: python -m unittest tests.test_controller
-
 import unittest
 import time
 import game.controller as controller
@@ -190,7 +187,6 @@ class TestCheckMove(unittest.TestCase):
 
 
 class TestAiMove(unittest.TestCase):
-    """Uses a fake best_move so these tests do not depend on L3 and L4 (the real engine is in test_integration.py)."""
 
     def setUp(self):
         self._real_best_move = controller.best_move

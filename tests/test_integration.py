@@ -1,6 +1,3 @@
-"""Owner: G2. Integration test: plays whole games through Game with every module real (L1, L2, L3, L4, G2)."""
-# Run using: python -m unittest tests.test_integration
-
 import unittest
 import game.controller as controller
 from game.board import State
@@ -8,11 +5,10 @@ from game.controller import Game, ERROR_MESSAGES
 from game.pathfinding import shortest_path
 from ai.minimax import SearchStats
 
-MAX_ROUNDS = 150  # one round = one human move + one AI move
+MAX_ROUNDS = 150
 
 
 def greedy_human_move(game):
-    """Step along the shortest path to row 0; if a pawn is in the way, take the first highlighted cell."""
     path = shortest_path(game.state, 0)
     options = game.highlights()
     if path is not None and len(path) > 1 and path[1] in options:
@@ -24,8 +20,8 @@ class TestFullGame(unittest.TestCase):
     def setUp(self):
         self._real_delay = controller.AI_MIN_DELAY
         self._real_depth = controller.DEFAULT_DEPTH
-        controller.AI_MIN_DELAY = 0      # no artificial pause, so the test is fast
-        controller.DEFAULT_DEPTH = 1     # shallow search, so the test is fast
+        controller.AI_MIN_DELAY = 0
+        controller.DEFAULT_DEPTH = 1
 
     def tearDown(self):
         controller.AI_MIN_DELAY = self._real_delay
@@ -39,7 +35,6 @@ class TestFullGame(unittest.TestCase):
             rounds += 1
             before = game.state
 
-            # On the third round the human also tries one wall, far from both pawns.
             if rounds == 3 and not wall_tried:
                 wall_tried = True
                 wall = ("wall", ("H", 3, 0))
@@ -60,14 +55,12 @@ class TestFullGame(unittest.TestCase):
                 self.assertEqual(expected, (True, ""))
                 self.assertEqual(game.on_human_move(move), (True, ""))
 
-            # The old State was not changed, and the turn passed to the AI.
             self.assertIsNot(game.state, before)
             self.assertEqual(before.turn, 0)
             if game.is_over():
                 break
             self.assertEqual(game.state.turn, 1)
 
-            # The AI answers as a separate step.
             ai_before = game.state
             move, stats = game.ai_move()
             self.assertIsNotNone(move)
@@ -79,7 +72,6 @@ class TestFullGame(unittest.TestCase):
             if not game.is_over():
                 self.assertEqual(game.state.turn, 0)
 
-            # Rules that must hold in every position.
             for player in (0, 1):
                 self.assertGreaterEqual(game.state.walls_left[player], 0)
                 self.assertIsNotNone(shortest_path(game.state, player))

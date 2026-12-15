@@ -1,11 +1,8 @@
-"""Move rules. Shared file: L1 edits the pawn functions, L2 edits the wall functions."""
 from game.pathfinding import shortest_path
 from game.board import State, apply, can_step
 
 
-# ---- L1: pawn functions ----
 def pawn_moves(state) -> list:
-    """Every cell the player to move can reach this turn, including jumps."""
     r, c = state.pos[state.turn]
     opponent = state.pos[1 - state.turn]
     moves = []
@@ -34,7 +31,6 @@ def pawn_moves(state) -> list:
     return moves
 
 def legal_moves(state) -> list:
-    """All legal pawn moves and walls as Move tuples (131 at the start)."""
     moves = [("move", cell) for cell in pawn_moves(state)]
     for orientation in ("H", "V"):
         for r in range(8):
@@ -45,16 +41,13 @@ def legal_moves(state) -> list:
     return moves
 
 
-# ---- L2: wall functions ----
 def wall_cells(wall) -> tuple:
-    """Return the two cells (row, col) that the wall touches."""
     orientation, r, c = wall
     if orientation == 'H':
         return ((r, c), (r, c + 1))
     return ((r, c), (r + 1, c))
 
 def wall_error(state, wall) -> str:
-    """Return the first error code for this wall, or None if the wall is legal."""
     if not isinstance(wall, tuple) or len(wall) != 3:
         return 'OUT_OF_RANGE'
     orientation, r, c = wall
